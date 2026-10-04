@@ -1,0 +1,32 @@
+{
+  "name": "thuthiyin-geethangal-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Progressive Web App for Thuthiyin Geethangal Tamil and Malayalam Christian Hymns",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "firebase": "^10.13.2",
+    "idb": "^8.0.0",
+    "next": "14.2.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.11",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.0",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "14.2.15",
+    "fake-indexeddb": "^6.0.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.2"
+  }
+}

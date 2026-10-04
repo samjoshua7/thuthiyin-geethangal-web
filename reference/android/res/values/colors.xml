@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="your_primary_color">#005e9b</color>
+    <color name="your_primary_colordark">#F2000000</color>
+    <color name="your_background_color">#F7FDFF</color>
+    <color name="your_background_colordark">#221F1F</color>
+    <color name="your_primary_variant_color">#9B0000</color>
+    <color name="your_accent_color">#003253</color>
+
+    <!-- Celestial Blue Palette (Default) -->
+    <color name="palette_blue_primary">#005E9B</color>
+    <color name="palette_blue_primary_dark">#004370</color>
+    <color name="palette_blue_background_light">#F7FDFF</color>
+    <color name="palette_blue_background_dark">#1A2228</color>
+
+    <!-- Royal Maroon Palette -->
+    <color name="palette_maroon_primary">#8B0000</color>
+    <color name="palette_maroon_primary_dark">#5C0000</color>
+    <color name="palette_maroon_background_light">#FFF8F8</color>
+    <color name="palette_maroon_background_dark">#261B1B</color>
+
+    <!-- Deep Emerald Palette -->
+    <color name="palette_emerald_primary">#005C4B</color>
+    <color name="palette_emerald_primary_dark">#003D32</color>
+    <color name="palette_emerald_background_light">#F4FBF9</color>
+    <color name="palette_emerald_background_dark">#1A2421</color>
+
+    <!-- Imperial Purple Palette -->
+    <color name="palette_purple_primary">#5E35B1</color>
+    <color name="palette_purple_primary_dark">#4527A0</color>
+    <color name="palette_purple_background_light">#FAF8FF</color>
+    <color name="palette_purple_background_dark">#221C28</color>
+</resources>

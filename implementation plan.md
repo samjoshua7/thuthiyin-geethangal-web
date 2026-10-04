@@ -1,0 +1,1002 @@
+# Implementation Plan: Thuthiyin Geethangal Web / PWA
+
+**Repository**: `thuthiyin-geethangal-web`  
+**Phase**: Web Phase 0 (Planning & Architectural Specification) -> Web Phase 1 (Data Foundation Readiness)  
+**Status**: Ready for User Review and Approval (No Code Scaffolding Started)
+
+---
+
+## 1. Current Repository State
+
+- **Location**: `d:\Git\thuthiyin-geethangal-web` (Root of the dedicated, independent web repository).
+- **Files Present**:
+  - `.git/` (Git repository initialized on branch `main`, tracking remote `origin/main`).
+  - `LICENSE` (Apache License 2.0).
+  - `README.md` (Minimal initial marker `# thuthiyin-geethangal-web`).
+  - `WEBAPP_CONTEXT.md` (Transferred product and technical context from Android analysis).
+  - `AGENTS.md` (Permanent operating rules and constraints for all future agents).
+- **Current State**:
+  - No `package.json`, no `node_modules`, no Next.js files, no configuration files, and no source directories exist yet.
+  - No build commands or dependencies have been executed.
+  - Repository is in a clean, planning-only state.
+
+---
+
+## 2. Product Intent: Exact Android Feature and UI Parity
+
+The primary product requirement is an **exact replica** of the existing Android application as close as reasonably possible.
+
+This mandate strictly covers:
+- Every available screen and dialog.
+- Every button, icon, and visual indicator.
+- Button placement, margins, padding, and screen navigation flow.
+- Exact colors, typography, background treatments, card elevations, dialogs, menus, and loading states.
+- Tamil and Malayalam content presentation (proper Unicode rendering, diacritics, liturgical sequence).
+- Song browsing, alphabet categorization, numeric lookup, and sheet-song relationships.
+- Exact special category `....` (Song 299) and Malayalam `mal`.
+- Lyrics reading display, bounded text-size controls, and screen-wake lock behavior.
+- Durable local favorites with timestamps.
+- Manual catalog update checking and atomic activation.
+- Light/dark mode and existing theme color palette behavior.
+- Information screen, external links (YouTube, WhatsApp, website), notices, toasts, and error states.
+- Initial online synchronization followed by full, permanent offline catalog access.
+
+**Strict Anti-Redesign Rule**:
+Do NOT redesign, modernize, simplify, rename, remove, or reinterpret existing Android functionality or visual designs merely because an alternative appears cleaner or more modern. Responsive adaptations are permitted only when strictly required for differing screen aspect ratios or browser engine constraints. Any intentional difference must be listed in the parity matrix and approved by the user.
+
+---
+
+### 2.1 Parity Audit Matrix (Updated with Verified Android Evidence)
+
+| Android screen/feature | Android evidence (Layout / Java / Drawable) | Web route/component | Data source | Offline behavior | Parity Status | Verified Implementation Notes |
+|---|---|---|---|---|---|---|
+| **Home (MainActivity) - Background & Header** | `activity_main.xml`, `app_bg.png` (light/night alpha 0.5), `app_title.png` (light/night 400x350dp) | `/` -> `components/shell/HomeHeader.tsx` | Static local assets | Fully offline | **Evidence verified - ready for Phase 2** | Uses verified PNGs; dark mode switches to `drawable-night` assets via CSS media query |
+| **Home (MainActivity) - Catalog Status Button** | `status_btn` (45x41dp), `baseline_wifi_tethering_24.xml`, background `#8F8F8F` (unconnected), `#005e9b` (synced), `#FFA000` (update available) | `/` -> `components/catalog/SyncBanner.tsx` | IndexedDB `catalog_meta` | Fully offline (shows installed version) | **Evidence verified - ready for Phase 1/2** | Status button color dynamically reflects sync/update status matching Android Java logic |
+| **Home (MainActivity) - 2x2 Grid Buttons** | `gridLayout` (280x280dp): `os_search.png`, `os_table.png`, `os_fav.png`, `os_songsheet.png` | `/` -> `components/home/HomeActionGrid.tsx` | Local navigation routes | Fully offline | **Evidence verified - ready for Phase 2** | Uses exact Android 2x2 grid dimensions, row/column ordering, and original button art |
+| **Home (MainActivity) - Bottom Links** | `linearLayout` (300dp): `yt_button`, `wp_button`, `info_btn`, `settings_btn` (`settings_light.xml`) | `/` -> `components/home/HomeBottomBar.tsx` | Static URLs & local routes | Disabled / network error for external links if offline | **Evidence verified - ready for Phase 2** | YouTube channel & WhatsApp group links open in new tab (`_blank`); Settings/Info navigate locally |
+| **Contents - Tamil Category Grid** | `contents.java`, `activity_contents.xml`, `item_letter_grid.xml` (4 cols, 30 Tamil letters, 54dp height, 20sp bold) | `/contents` -> `app/contents/page.tsx` | IndexedDB `songs` / category counts | Fully offline | **Evidence verified - ready for Phase 2** | 4-column grid; 30 letters each span 1; alpha 1.0 (available) vs 0.38 (unavailable) |
+| **Contents - Special Category `....`** | `AppConstants.LETTER_DOTS` (`"...."`, Song 299), span 1 | `/contents` -> `/songs?category=....` | IndexedDB `songs` (`S: "...."`) | Fully offline | **Evidence verified - ready for Phase 1/2** | Preserves exact key `....` without converting to ellipsis; routes to filtered songs |
+| **Contents - Malayalam Category `mal`** | `contents.java`, `AppConstants.LETTER_MALAYALAM` (`"mal"`), label `"மலையாளம்"`, span 2 | `/contents` -> `/songs?category=mal` | IndexedDB `songs` (`S: "mal"`) | Fully offline | **Evidence verified - ready for Phase 1/2** | Span 2 (half row); label "மலையாளம்"; routes to Malayalam songs |
+| **Contents - All Songs Button** | `contents.java`, `AppConstants.LETTER_ALL` (`"ALL"`), label `"All Songs"`, span 4 | `/contents` -> `/songs?all=1` | IndexedDB `songs` (all) | Fully offline | **Evidence verified - ready for Phase 1/2** | Span 4 (full width); routes to all songs listing |
+| **Contents - Empty Category Feedback** | `contents.java` line 55, Toast: `"No songs are currently available for this letter."` | `/contents` -> Non-navigating toast feedback | IndexedDB derived count === 0 | Fully offline | **Evidence verified - ready for Phase 2** | Tapping unavailable category displays non-intrusive toast without navigating |
+| **Song List - Category Filtered** | `songs.java`, `activity_songs.xml`, `item_song_row.xml` (number 17sp bold `#005e9b`, title 17sp) | `/songs?category=...` | IndexedDB `songs` filtered | Fully offline | **Evidence verified - ready for Phase 2** | Header title: `"'"{letter}"'   பாடல்கள்"` or `"மலையாள பாடல்கள்"` |
+| **Song List - All Songs** | `allsongs.java`, `activity_allsongs.xml`, `item_song_row.xml` | `/songs?all=1` | IndexedDB `songs` | Fully offline | **Evidence verified - ready for Phase 2** | Header title: `"All Songs"` with vertical divider between items |
+| **Song List - Sorting** | `songs.java`: `sort_options_songs` ("Alphabetical Order" [0], "Firebase Stored Order" [1]) | `/songs` -> Sort dropdown/toolbar | In-memory sort of local dataset | Fully offline | **Evidence verified - ready for Phase 2** | Dropdown with exact 2 options; sorts locally by Tamil collation or numeric ID |
+| **Number Search - Keypad & Lookup** | `numbersearch.java`, `activity_numbersearch.xml`: padding 1/2 digits, ranges `1..maxTam`, `701..maxMal` | `/search` -> `app/search/page.tsx` | IndexedDB `songs` + metadata | Fully offline | **Evidence verified - ready for Phase 2** | Input pads 1 digit to "00X", 2 to "0XX"; validates against dynamic `maxTam`/`maxMal`; shows range |
+| **Song Sheets - Gallery** | `songsheets.java`, `item_songsheet.xml`: 100x100 thumbnail, title 18sp bold, date 14sp | `/sheets` -> `app/sheets/page.tsx` | IndexedDB `sheets` + Cache Storage | Fully offline (cached thumbnails) | **Evidence verified - ready for Phase 2** | Sort by date (`dd-MM-yyyy` desc) or by name; broken image fallback SVG if offline without cache |
+| **Song Sheets - Track List from `N`** | `songsheets.java`, `SongRepository.java`: parses `(order, songId)` pairs from `N` | `/sheets/[id]` -> `app/sheets/[id]/page.tsx` | IndexedDB `sheets` & `songs` | Fully offline | **Evidence verified - ready for Phase 1/2** | Formatter numbers tracks 1..N; header displays sheet title |
+| **Lyrics Reader - Text Display** | `songview.java`, `activity_songview.xml`: 100dp header bar, song number (20dp bold), title (14dp bold), lyrics (18sp) | `/songs/[id]` -> `app/songs/[id]/page.tsx` | IndexedDB `songs` | Fully offline | **Evidence verified - ready for Phase 2** | Action bar with `back_btn.png`, `song_no`, `fav_btn`, `yt_app_btn`, `screen_btn`, `song_no_srch` |
+| **Lyrics Reader - Text Size Stepper** | `songview.java`: `overlay_btn` toggles `add_btn` (`plus_btn.png`), `sub_btn` (`minus_btn.png`), bounds 12sp-38sp, step 2sp | `/songs/[id]` -> Stepper controls | IndexedDB `preferences` (`TEXT_SIZE`) | Fully offline | **Evidence verified - ready for Phase 1/2** | Persists text size; limits between 12sp and 38sp in 2sp increments |
+| **Lyrics Reader - Screen Keep Awake** | `songview.java`: `screen_btn` (`on_btn.png` / `off_btn.png`), toasts `"Screen: ALWAYS ON"` / `"Screen: Will OFF"` | `/songs/[id]` -> `lib/pwa/wake-lock.ts` | Browser Screen Wake Lock API | Fully offline | **Functionally equivalent because of browser limitation** | Defaults to active; togglable via screen button; re-acquires on visibility change |
+| **Lyrics Reader - Favorite Toggle** | `songview.java`: `fav_btn` (`star_on.png` / `star_off.png`), toasts `"Added to favorites"` / `"Removed from favorites"` | `/songs/[id]` -> Favorite button | IndexedDB `favorites` | Fully offline | **Evidence verified - ready for Phase 1/2** | Toggles favorite with timestamp; persists immediately to IndexedDB |
+| **Lyrics Reader - YouTube Search** | `songview.java`: `yt_app_btn` (`yt_btn.png`), searches YouTube for `"{songTitle} song"` | `/songs/[id]` -> External link (`_blank`) | Song title | Disabled / network error if offline | **Evidence verified - ready for Phase 2** | Opens browser tab searching `https://www.youtube.com/results?search_query={title}+song` |
+| **Favorites - Saved Hymns List** | `likedsongs.java`, `activity_likedsongs.xml`: sort options (Recently added [0], By song number [1], Alphabetical [2]) | `/favorites` -> `app/favorites/page.tsx` | IndexedDB `favorites` + `songs` | Fully offline | **Evidence verified - ready for Phase 1/2** | Preserves timestamps; unavailable songs displayed as `"Song {id} (Unavailable)"` with feedback toast |
+| **Favorites - Backup Export/Import** | Web resilience feature (compensates for iOS storage eviction) | `/favorites` -> Export/Import modal | IndexedDB `favorites` <-> JSON file | Fully offline | **Ready for Phase 1/2** | Offline JSON export/import backup to protect personal user favorites |
+| **Settings - Themes & Palettes** | `settings.java`, `activity_settings.xml`, `ThemeUtils.java`: dark mode switch + 4 palette radio buttons | `/settings` -> `app/settings/page.tsx` | IndexedDB `preferences` | Fully offline | **Evidence verified - ready for Phase 1/2** | Exact palettes: Celestial Blue (`#005E9B`), Royal Maroon (`#8B0000`), Deep Emerald (`#005C4B`), Imperial Purple (`#5E35B1`) |
+| **Info - Version & Release Notes** | `info.java`, `activity_info.xml`: app version, lyrics version, release date, update link | `/info` -> `app/info/page.tsx` | IndexedDB `catalog_meta` | Fully offline | **Evidence verified - ready for Phase 2** | External check update link to `https://sites.google.com/view/thuthiyin-geethangal` |
+| **Initial Online Synchronization** | `MainActivity.java`: `dialog_connection.xml`, `CatalogManager.java`: 6-node download & atomic commit | `/` -> Initial sync modal | Firebase RTDB -> IndexedDB | Online only for first sync | **Evidence verified - ready for Phase 1** | Downloads 6 nodes, validates, commits atomically to IndexedDB; full offline thereafter |
+| **Catalog Update Checking** | `MainActivity.java`: `status_btn` color states (Gray/Blue/Amber), update prompt dialog, 12-step flow | `/` -> Update prompt dialog | Firebase RTDB -> IndexedDB | Fully offline (reports no connection) | **Evidence verified - ready for Phase 1/3** | Amber button when `newVersion > currentVersion`; downloads, validates, stages, commits atomically |
+
+---
+
+### 2.2 Android Asset and Evidence Status Table (All Assets Located in Reference Snapshot)
+
+| Asset / Evidence Required | Source Path in `reference/android/` | Destination in Web Repository | Action Planned | Parity & Format Status |
+|---|---|---|---|---|
+| **App Title Banner (Tamil)** | `res/drawable/app_title.png` & `res/drawable-night/app_title.png` | `public/images/app_title.png` & `app_title_dark.png` | Direct copy | **Available** (Original PNG, 400x350dp) |
+| **App Background Artwork** | `res/drawable/app_bg.png` & `res/drawable-night/app_bg.png` | `public/images/app_bg.png` & `app_bg_dark.png` | Direct copy | **Available** (Original PNG, alpha 0.5) |
+| **Official 2024 App Logo** | `res/drawable/applogo2024.jpg` & `res/mipmap-*/` | `public/icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Direct copy & standard PWA icon generation | **Available** (Official high-res branding) |
+| **Home Grid Buttons (4)** | `res/drawable/os_search.png`, `os_table.png`, `os_fav.png`, `os_songsheet.png` | `public/images/buttons/` | Direct copy | **Available** (Exact 2x2 grid artwork) |
+| **Lyrics Reader Controls** | `res/drawable/star_on.png`, `star_off.png`, `back_btn.png`, `on_btn.png`, `off_btn.png`, `plus_btn.png`, `minus_btn.png`, `lens_btn.png`, `yt_btn.png` | `public/images/controls/` | Direct copy | **Available** (Exact button graphics) |
+| **Colors XML Resource** | `res/values/colors.xml` | `styles/themes.css` | Convert to CSS custom properties | **Available** (Exact hex values for default & 4 palettes) |
+| **Themes & Night Themes** | `res/values/themes.xml` & `res/values-night/themes.xml` | `styles/themes.css` | Convert to CSS theme classes | **Available** (Light & Dark theme token mappings) |
+| **Vector Drawables** | `res/drawable/baseline_wifi_tethering_24.xml`, `settings_light.xml`, `settings_dark.xml`, `baseline_search_24.xml`, `ic_broken_image.xml` | `components/icons/` | Convert Vector XML to SVG components | **Available** (Clean SVGs without external icon dependencies) |
+| **Strings XML Resource** | `res/values/strings.xml` | `lib/constants/strings.ts` | Extract to TypeScript constants | **Available** (Exact Tamil & English strings, toasts, sort arrays) |
+| **Layout XML Hierarchies** | `res/layout/activity_*.xml`, `item_*.xml`, `dialog_*.xml` (16 layout files) | `app/` and `components/` JSX / CSS | Translate to accessible HTML/CSS | **Available** (All 16 layouts fully mapped) |
+| **Java Application Logic** | `java/thuthiyingeethangal2/` (15 Java sources) | `lib/` TypeScript repositories & controllers | Port logic faithfully | **Available** (All screen behaviors, bounds, & states verified) |
+
+---
+
+### 2.3 Browser Limitations vs. Reproducible Features
+
+| Feature | Android Native Behavior | Web / PWA Reproduction Strategy | Parity Classification |
+|---|---|---|---|
+| **Screen Wake Lock** | `FLAG_KEEP_SCREEN_ON` holds screen awake unconditionally at OS level. | Uses Screen Wake Lock API (`navigator.wakeLock.request('screen')`). Re-acquires on `visibilitychange`. If denied or low-battery mode, fails silently without breaking lyrics. Visual status pill indicates state. | **Functionally equivalent because of browser limitation** |
+| **PWA Installation** | Direct APK install or Chromium `beforeinstallprompt`. | On iOS Safari, programmatic install is blocked by Apple. App displays an instructional bottom sheet explaining **Share -> Add to Home Screen**. On Android Chrome, captures `beforeinstallprompt`. | **Functionally equivalent because of browser limitation** |
+| **Storage Eviction** | Native app private storage (`/data/data/...`) is never cleared unless app is uninstalled. | IndexedDB is durable, but iOS WebKit can evict site storage under extreme disk pressure if unvisited. Handled by requesting persistent storage (`navigator.storage.persist()`) and providing a versioned JSON backup export/import for favorites. | **Functionally equivalent because of browser limitation** |
+| **External App Links** | Native Android intents launch YouTube and WhatsApp apps directly. | Web links (`https://`) launch installed apps via OS Universal Links / App Links, falling back to mobile web in a new tab. | **Functionally equivalent because of browser limitation** |
+| **Initial First-Use Offline** | Bundled SQLite database or initial sync. | App shell loads offline, but first-time catalog requires one online sync. App shows explicit message: *"Connect to the internet once to install the song catalog for offline use."* Once synced, 100% offline. | **Exact parity achieved** |
+| **Catalog Update vs Cache Clear** | Compares version, updates database without clearing app settings. | Compares remote version, stages new catalog under compound keys, validates, and activates atomically. Never clears browser caches or deletes favorites. | **Exact parity achieved** |
+
+
+## 3. Confirmed Facts vs. Assumptions Requiring Verification
+
+### Confirmed Facts (Supported by Direct Evidence)
+- **Firebase Project ID**: `thuthiyin-geethangal-2`
+- **Realtime Database Host**: `https://thuthiyin-geethangal-2-default-rtdb.firebaseio.com`
+- **Storage Bucket**: `thuthiyin-geethangal-2.appspot.com`
+- **Core RTDB Paths**: `/songs`, `/sheets`, `/lastUpdateTimestamp`, `/alertmsg`, `/maxTamNumber`, `/maxMalNumber`
+- **Song Structure**: Records keyed by song ID (e.g. `299`), containing fields `T` (Title), `L` (Lyrics), `S` (Category).
+- **Sheet Structure**: Records keyed by sheet ID, containing fields `T` (Title), `D` (Date string), `I` (Image URL), `N` (Encoded pairs).
+- **Special Category**: Song `299` has `S: "...."`.
+- **Firebase Web RTDB Persistence Limitation**: Firebase Web SDK does not persist Realtime Database data across browser reloads/restarts (unlike Android's disk cache). IndexedDB is mandatory for persistent offline access.
+- **iOS PWA Installation Behavior**: WebKit / Safari iOS does not support `beforeinstallprompt` or silent programmatic installation. Installation requires manual user action via the Share Sheet ("Add to Home Screen").
+
+### Assumptions Requiring Verification (Labeled "Requires verification")
+1. **Firebase Security Rules**: *[Requires verification]* What are the current production read/write rules for `https://thuthiyin-geethangal-2-default-rtdb.firebaseio.com`? Are unauthenticated public reads currently permitted on all root nodes?
+2. **Firebase Web App Registration**: *[Requires verification]* Has a Web App already been registered under the `thuthiyin-geethangal-2` project in the Firebase Console, or must one be created to obtain web client configuration (`apiKey`, `appId`, etc.)?
+3. **App Check Configuration**: *[Requires verification]* Is Firebase App Check currently enabled or enforced on the Realtime Database? (If enabled, web requests without valid App Check tokens will be rejected).
+4. **Catalog Payload Size & Counts**: *[Requires verification]* Exact number of active songs (estimated ~700-1000) and uncompressed JSON size of `/songs` (estimated ~1.5 - 3.0 MB).
+5. **Category `S` Format Variations**: *[Requires verification]* Does `S` ever contain multiple categories, delimiters (commas, slashes), or leading/trailing whitespace across the full dataset?
+6. **Sheet Image Hosting & CORS**: *[Requires verification]* Are image URLs in `sheets/{id}/I` hosted on `firebasestorage.googleapis.com` or third-party hosts? Do they send permissive CORS headers (`Access-Control-Allow-Origin: *`) allowing client-side caching via Cache Storage or Canvas?
+7. **Monotonicity of `lastUpdateTimestamp`**: *[Requires verification]* Is `lastUpdateTimestamp` strictly an incrementing integer version (e.g., `42`), or an epoch timestamp in milliseconds?
+8. **Sheet Date Formatting**: *[Requires verification]* Are all dates in `sheets/{id}/D` consistently formatted as `dd-MM-yyyy`?
+
+---
+
+## 4. Proposed Framework and Exact Versions / Selection Policy
+
+### Framework Choice
+- **Next.js**: Current stable release (Next.js 14.2.x or 15.x App Router).
+- **TypeScript**: TypeScript 5.x with strict mode enabled (`"strict": true`).
+- **React**: React 18.3.x or React 19 (matching Next.js stable peer requirement).
+
+### Version Selection Policy
+1. Select only **official stable versions** published to the npm registry (no release candidates or canary builds).
+2. Lock dependencies using `package-lock.json` committed to Git.
+3. Zero heavyweight runtime frameworks: No TailwindCSS (Vanilla CSS / CSS Modules used for precise layout and bundle efficiency), no Redux, no NextAuth, no component UI libraries (e.g., MUI/Chakra/AntD).
+
+---
+
+## 5. Proposed Directory and Module Structure
+
+The repository root is the web application root. All source code lives at the top level:
+
+```text
+thuthiyin-geethangal-web/
+├── AGENTS.md                          # Permanent rules for all agents
+├── implementation plan.md             # This document
+├── WEBAPP_CONTEXT.md                  # Reference specification
+├── .gitignore                         # Standard Next.js + sensitive files (.env*, service accounts)
+├── .env.example                       # Safe template for Firebase client configuration
+├── package.json                       # Dependencies and build scripts
+├── tsconfig.json                      # Strict TypeScript configuration
+├── next.config.mjs                    # Next.js configuration (PWA headers, remote image domains)
+├── app/                               # Next.js App Router
+│   ├── layout.tsx                     # Global HTML shell, fonts, viewport, theme script
+│   ├── page.tsx                       # Home dashboard (status, category tiles, search bar)
+│   ├── manifest.ts                    # Dynamic Web App Manifest
+│   ├── contents/
+│   │   └── page.tsx                   # Category grid (Tamil vowels/consonants, mal, ....)
+│   ├── songs/
+│   │   ├── page.tsx                   # Song listing (category filtered or all songs)
+│   │   └── [id]/
+│   │       └── page.tsx               # Lyrics reading view & wake lock
+│   ├── search/
+│   │   └── page.tsx                   # Numeric search interface
+│   ├── sheets/
+│   │   ├── page.tsx                   # Song sheets list (dates, images)
+│   │   └── [id]/
+│   │       └── page.tsx               # Sheet detail with ordered song list
+│   ├── favorites/
+│   │   └── page.tsx                   # User favorites list with sort controls
+│   ├── settings/
+│   │   └── page.tsx                   # Theme, font size, install status, about
+│   ├── info/
+│   │   └── page.tsx                   # Version info, developer contact, external links
+│   └── offline/
+│       └── page.tsx                   # Fallback offline error/recovery shell
+├── components/                        # Reusable modular UI components
+│   ├── shell/
+│   │   ├── Header.tsx                 # Top navigation bar & sync indicator
+│   │   ├── BottomNav.tsx              # Mobile bottom navigation bar
+│   │   └── SafeAreaContainer.tsx      # Inset handling wrapper
+│   ├── catalog/
+│   │   ├── SyncBanner.tsx             # Initial sync prompt & progress bar
+│   │   ├── UpdatePromptModal.tsx      # Catalog update notification modal
+│   │   └── VersionBadge.tsx           # Status badge (Active vN, Offline, Syncing)
+│   ├── songs/
+│   │   ├── SongListItem.tsx           # Accessible song list row
+│   │   ├── CategoryCard.tsx           # Category tile with song count
+│   │   └── SongListFilter.tsx         # Sort & filter toolbar
+│   ├── lyrics/
+│   │   ├── LyricsContent.tsx          # Formatted lyrics text reader
+│   │   ├── FontResizeBar.tsx          # Text size stepper controls
+│   │   └── WakeLockIndicator.tsx      # Sleep prevention status pill
+│   ├── sheets/
+│   │   ├── SheetCard.tsx              # Sheet preview card with thumbnail
+│   │   └── SheetViewerModal.tsx       # Image viewer with zoom/pan
+│   ├── pwa/
+│   │   ├── IosInstallPrompt.tsx       # Dismissible educational iOS bottom sheet
+│   │   └── AppUpdateNotice.tsx        # Toast when new service worker is waiting
+│   └── ui/
+│       ├── Button.tsx                 # Accessible base button
+│       ├── Modal.tsx                  # Accessible dialog modal
+│       ├── Toast.tsx                  # Non-intrusive status notification
+│       └── StateViews.tsx             # Loading, Empty, Error, and Offline placeholders
+├── lib/                               # Core business logic and repositories
+│   ├── firebase/
+│   │   ├── config.ts                  # Safe env reader for Firebase client options
+│   │   ├── client.ts                  # Firebase app initialization singleton
+│   │   └── rtdb-reader.ts             # Typed REST/SDK read client for RTDB
+│   ├── catalog/
+│   │   ├── types.ts                   # TypeScript interfaces (Song, Sheet, Catalog)
+│   │   ├── schema.ts                  # Runtime validation schemas (Zod or lightweight guards)
+│   │   ├── parser.ts                  # Parsers for 'S' categories and sheet 'N' pairs
+│   │   ├── idb-schema.ts              # IndexedDB store definitions and upgrade handlers
+│   │   ├── storage.ts                 # IndexedDB read/write repository
+│   │   └── sync-machine.ts            # State machine for initial sync and updates
+│   ├── favorites/
+│   │   └── storage.ts                 # Dedicated IndexedDB repository for favorites
+│   ├── preferences/
+│   │   └── storage.ts                 # Dedicated IndexedDB repository for user settings
+│   ├── pwa/
+│   │   ├── display-mode.ts            # Standalone vs browser mode detection
+│   │   ├── wake-lock.ts               # Screen Wake Lock controller & visibility listener
+│   │   └── sw-register.ts             # Service worker lifecycle manager
+│   └── utils/
+│       ├── song-number.ts             # ID normalization (e.g. '1' -> '001')
+│       ├── tamil-sort.ts              # Tamil alphabetical collation helper
+│       └── date-parser.ts             # dd-MM-yyyy to ISO date converter
+├── public/
+│   ├── icons/                         # PWA icons (192, 512, maskable, apple-touch)
+│   └── sw.js                          # Service worker script (offline shell caching)
+├── styles/
+│   ├── globals.css                    # CSS reset, base font styles, safe-area variables
+│   ├── themes.css                     # Semantic CSS variables for Light, Dark, Blue palette
+│   └── typography.css                 # Tamil Unicode font stack definitions
+└── tests/                             # Automated test suite
+    ├── unit/
+    │   ├── parser.test.ts             # Tests for 'S' and 'N' parsing
+    │   ├── song-number.test.ts        # ID normalization tests
+    │   └── sync-machine.test.ts       # State transitions and error handling
+    └── integration/
+        └── idb-catalog.test.ts        # IndexedDB atomic staging, rollback, favorites durability
+```
+
+---
+
+## 6. Page / Route Map
+
+| Path | Purpose | Data Source | Offline Behavior | Key Parameters |
+|---|---|---|---|---|
+| `/` | Home dashboard: quick access, sync status, external links | IndexedDB (`catalog_meta`, `preferences`) | Full offline | None |
+| `/contents` | Category grid (Tamil vowels, consonants, `mal`, `....`) | IndexedDB (`category_index` or derived from `songs`) | Full offline | None |
+| `/songs` | Filtered song listing or All Songs | IndexedDB (`songs` store filtered by `category`) | Full offline | `?category=...`, `?all=1`, `?sort=alpha\|number` |
+| `/songs/[id]` | Full lyrics reader with font resize and wake lock | IndexedDB (`songs` store by `[activeVersion, id]`) | Full offline | Route param `id` (e.g. `001`, `299`) |
+| `/search` | Numeric keypad search and ID lookup | IndexedDB (`songs` store direct lookup) | Full offline | `?q=...` |
+| `/sheets` | Song sheets gallery (dates, titles, thumbnails) | IndexedDB (`sheets` store) + Cache Storage (images) | Full offline for metadata; cached thumbnails | `?sort=date\|title` |
+| `/sheets/[id]` | Ordered songs for a selected sheet + sheet image | IndexedDB (`sheets` and `songs` stores) | Full offline for song list; cached image | Route param `id` |
+| `/favorites` | User's saved favorite songs with sort controls | IndexedDB (`favorites` store joined with `songs`) | Full offline | `?sort=recent\|number\|title` |
+| `/settings` | Palette selection, dark mode, font size, install status | IndexedDB (`preferences` store) | Full offline | None |
+| `/info` | App & catalog version, release notes, external links | IndexedDB (`catalog_meta`, `catalog_versions`) | Full offline | None |
+| `/offline` | Fallback recovery shell when no catalog is installed | Static HTML/CSS | Available via Service Worker cache | None |
+
+---
+
+## 7. Firebase Client Configuration Strategy
+
+### Environment Variable Contract
+The web client requires public Firebase parameters. These are stored in `.env.local` during local development and configured as Vercel Environment Variables in deployment:
+
+```text
+NEXT_PUBLIC_FIREBASE_API_KEY=your-api-key-here
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=thuthiyin-geethangal-2.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_DATABASE_URL=https://thuthiyin-geethangal-2-default-rtdb.firebaseio.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=thuthiyin-geethangal-2
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=thuthiyin-geethangal-2.appspot.com
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+NEXT_PUBLIC_FIREBASE_APP_ID=your-web-app-id
+```
+
+### Safety and Secret Isolation
+- An explicit `.env.example` file will be provided containing only variable names and descriptive placeholder comments.
+- `.gitignore` will strictly exclude `.env`, `.env.local`, `.env.*.local`, and any JSON files matching `*service-account*.json` or `*credentials*.json`.
+- **No Admin SDK**: The Firebase Admin SDK and service-account credentials will not be installed or referenced.
+- Initial client module `lib/firebase/client.ts` will lazily initialize the Firebase app instance only on the client side, guarding against missing environment variables with descriptive console warnings in development.
+
+---
+
+## 8. Typed Firebase Data Contracts
+
+### Raw Firebase Types (Inbound Network Contract)
+```ts
+export interface RawFirebaseSongRecord {
+  T?: string; // Title
+  L?: string; // Lyrics (may contain literal '\n' sequences)
+  S?: string; // Category / classification string
+}
+
+export interface RawFirebaseSheetRecord {
+  T?: string; // Sheet Title
+  D?: string; // Published Date string (expected dd-MM-yyyy)
+  I?: string; // Remote Image URL
+  N?: string; // Encoded track pairs, e.g. "(1,5),(2,25)"
+}
+
+export interface RawFirebaseRootCatalog {
+  songs: Record<string, RawFirebaseSongRecord>;
+  sheets?: Record<string, RawFirebaseSheetRecord>;
+  lastUpdateTimestamp: number;
+  alertmsg?: string;
+  maxTamNumber?: number;
+  maxMalNumber?: number;
+}
+```
+
+### Clean Domain Types (Validated & Normalized)
+```ts
+export interface Song {
+  id: string;                 // Normalized canonical key (e.g. "001", "299")
+  title: string;              // Fallback to "Untitled" if missing
+  lyrics: string;             // Unescaped multiline lyrics
+  categoryRaw: string;        // Raw category string preserved exactly
+  categories: string[];       // Parsed array of semantic category tokens
+}
+
+export interface SheetEntry {
+  order: number;              // 1-based track order
+  songId: string;             // Normalized song ID reference
+}
+
+export interface SongSheet {
+  id: string;                 // Sheet identifier
+  title: string;              // Sheet title
+  dateRaw: string;            // Original date string (e.g. "15-08-2024")
+  dateIso: string | null;     // Normalized ISO date for sorting ("2024-08-15")
+  imageUrl: string | null;    // Validated HTTPS image URL
+  entries: SheetEntry[];      // Ordered song entries
+}
+
+export interface CatalogMetadata {
+  version: number;           // Monotonically increasing version from lastUpdateTimestamp
+  alertMessage: string;      // Unescaped release message
+  maxTamilNumber: number;    // Highest advertised Tamil song number
+  maxMalayalamNumber: number;// Highest advertised Malayalam song number
+  installedAt: number;       // Local timestamp when activated into IndexedDB
+}
+```
+
+### Runtime Validation & Parsing Rules
+- **Song ID Normalization**: If numeric, pad to 3 digits (`"1"` -> `"001"`). Non-numeric IDs remain untouched.
+- **Lyrics Normalization**: Replace literal string sequences `"\\n"` with actual newline characters `"\n"`.
+- **Category `S` Parsing**:
+  - Preserve exact string `....` as a single discrete category.
+  - Preserve `mal` as the Malayalam category.
+  - Standard Tamil vowel/consonant tokens extracted cleanly.
+- **Sheet `N` Parsing**:
+  - Strip leading `(` and trailing `)`.
+  - Split by `),(`.
+  - Split each pair by `,`. Parse first element as integer order, second element as normalized song ID.
+  - If a pair is malformed, log a diagnostic warning and omit that pair without failing the entire sheet.
+
+---
+
+## 9. IndexedDB Schema and Migration / Versioning Strategy
+
+### Database Specifications
+- **Database Name**: `ThuthiyinGeethangalDB`
+- **Database Schema Version**: `1`
+
+### Object Store Layout
+```text
+Object Store: "catalog_meta"
+  - KeyPath: "key" (string)
+  - Records:
+      "active" -> { version: number, installedAt: number, songCount: number, sheetCount: number }
+
+Object Store: "catalog_versions"
+  - KeyPath: "version" (number)
+  - Records: CatalogMetadata (alertMessage, maxTamilNumber, maxMalayalamNumber, etc.)
+
+Object Store: "songs"
+  - KeyPath: ["version", "id"] (compound key: catalog version + song ID)
+  - Indexes:
+      "version_idx" -> "version"
+      "version_category_idx" -> ["version", "categoryRaw"]
+
+Object Store: "sheets"
+  - KeyPath: ["version", "id"] (compound key: catalog version + sheet ID)
+  - Indexes:
+      "version_idx" -> "version"
+
+Object Store: "favorites" (PERMANENT USER DATA - NEVER DROPPED)
+  - KeyPath: "songId" (string)
+  - Records: { songId: string, addedAt: number, customNotes?: string }
+  - Indexes:
+      "addedAt_idx" -> "addedAt"
+
+Object Store: "preferences" (PERMANENT USER DATA - NEVER DROPPED)
+  - KeyPath: "key" (string)
+  - Records: { key: string, value: any }
+      - "theme_mode": "light" | "dark" | "system"
+      - "theme_palette": "blue" | "maroon" | "emerald" | "purple"
+      - "lyrics_font_size": number (in rem, e.g. 1.125)
+      - "ios_install_prompt_dismissed_at": number
+```
+
+### Storage Isolation Guarantee
+- `favorites` and `preferences` use single-part string keys completely detached from `version`.
+- Any catalog installation, staging, or deletion operations target compound keys `["version", ...]` in `songs` and `sheets`, ensuring user data is physically incapable of being overwritten or purged during catalog updates.
+
+---
+
+## 10. Initial Full-Catalog Synchronization State Machine
+
+For a first-time launch where no active catalog exists in IndexedDB:
+
+```mermaid
+stateDiagram-v2
+    [*] --> NO_CATALOG: App launch (IndexedDB checked)
+    NO_CATALOG --> FETCHING_METADATA: User triggers or auto-starts sync
+    FETCHING_METADATA --> FETCHING_DATA: Metadata valid & online
+    FETCHING_METADATA --> SYNC_FAILED: Network error / invalid metadata
+    FETCHING_DATA --> VALIDATING: Download /songs & /sheets complete
+    FETCHING_DATA --> SYNC_FAILED: Download interrupted / timeout
+    VALIDATING --> WRITING_STAGING: Zod schemas & constraints pass
+    VALIDATING --> SYNC_FAILED: Schema failure / empty songs
+    WRITING_STAGING --> ATOMIC_COMMIT: All records written to IndexedDB
+    WRITING_STAGING --> SYNC_FAILED: QuotaExceeded / IDB abort
+    ATOMIC_COMMIT --> ACTIVE: catalog_meta['active'] set
+    ACTIVE --> [*]
+    SYNC_FAILED --> NO_CATALOG: Retry button clicked
+```
+
+### State Details & First-Use Offline Rule
+
+- **First-Use Offline Rule**: Before the first successful synchronization, the application cannot provide the catalog offline. The application displays an honest, prominent message:
+  > *"Connect to the internet once to install the song catalog for offline use."*
+- **Subsequent Launches**: Once initial installation succeeds, the app shell opens immediately without internet access. Normal browsing reads from local IndexedDB data first and never requires Firebase access for screen rendering.
+
+1. **`NO_CATALOG`**: UI displays the initial welcome screen and offline requirement prompt.
+2. **`FETCHING_METADATA`**: Downloads `/lastUpdateTimestamp.json`, `/alertmsg.json`, `/maxTamNumber.json`, `/maxMalNumber.json`.
+3. **`FETCHING_DATA`**: Fetches `/songs.json` and `/sheets.json` in parallel.
+4. **`VALIDATING`**:
+   - Ensures `/songs` contains at least 1 valid record.
+   - Normalizes all song IDs and cleans lyrics escape characters.
+   - Validates that every song record satisfies the minimum schema.
+5. **`WRITING_STAGING`**: In a single readwrite transaction, writes songs and sheets to IndexedDB under version key `[newVersion, id]`.
+6. **`ATOMIC_COMMIT`**: Writes `catalog_versions` and updates `catalog_meta` record `key: "active"` to point to `newVersion`.
+7. **`ACTIVE`**: Sync banner dismisses, category counts calculate, and user enters the full app with complete offline capability.
+
+---
+
+## 11. Manual Catalog-Update and Cache Expiration Strategy
+
+### Strict Policy: No Blind Cache Deletions
+The update control in the application means **"Check for lyrics/catalog updates"**, NOT "delete all local data".
+The app must **never** blindly clear browser caches, purge IndexedDB, or delete user state.
+
+### Decoupled Version Architecture
+To prevent indiscriminate data wiping, four completely separate versions are maintained independently:
+1. **Web Application / Service Worker Version** (`tg-shell-v1`): Updated only when application code changes are deployed.
+2. **Firebase Lyrics-Catalog Version** (`lastUpdateTimestamp`): Monotonically increasing version tracking lyrics data changes.
+3. **Static Asset / Image Cache Version** (`tg-images-v1`): Bounded runtime cache for song sheet cover images.
+4. **Favorites / Preferences Schema Version** (`v1`): Completely decoupled from catalog updates; survives all migrations.
+
+### Required 12-Step Update Flow
+```mermaid
+stateDiagram-v2
+    ACTIVE_IDLE --> CHECKING_VERSION: User taps "Check for Updates"
+    CHECKING_VERSION --> ACTIVE_IDLE: Server version == vActive (Show "Your song data is up to date")
+    CHECKING_VERSION --> UPDATE_AVAILABLE: Server version > vActive
+    CHECKING_VERSION --> CHECK_FAILED: Network offline / timeout
+    CHECK_FAILED --> ACTIVE_IDLE: Dismiss notification (vActive remains 100% usable)
+    
+    UPDATE_AVAILABLE --> DOWNLOADING_CANDIDATE: User accepts / triggers update
+    DOWNLOADING_CANDIDATE --> VALIDATING_CANDIDATE: Download complete
+    DOWNLOADING_CANDIDATE --> UPDATE_FAILED: Network dropped
+    
+    VALIDATING_CANDIDATE --> STAGING_CANDIDATE: Validation passed
+    VALIDATING_CANDIDATE --> UPDATE_FAILED: Corrupt payload
+    
+    STAGING_CANDIDATE --> ATOMIC_SWITCH: IDB write complete
+    STAGING_CANDIDATE --> UPDATE_FAILED: Write error
+    
+    ATOMIC_SWITCH --> PRUNING_OLD: catalog_meta points to vNew
+    PRUNING_OLD --> ACTIVE_IDLE: vOld pruned; UI updated
+    
+    UPDATE_FAILED --> ACTIVE_IDLE: Show error with retry; vActive untouched
+```
+
+1. **Step 1: Read Lightweight Version**: Query `/lastUpdateTimestamp.json` (~20 bytes).
+2. **Step 2: Compare Version**: Compare server version with active version in `catalog_meta`.
+3. **Step 3: Up-to-Date Feedback**: If versions match, report: *"Your song data is up to date."*
+4. **Step 4: Update Notification**: If server version is newer, prompt the user with update details and catalog version.
+5. **Step 5: Download Complete Datasets**: Fetch candidate `/songs.json` and `/sheets.json` in full.
+6. **Step 6: Comprehensive Validation**: Validate required metadata, songs, sheets, IDs, category tokens, and references.
+7. **Step 7: Separate Candidate Staging**: Store candidate records in IndexedDB under compound key `[vCandidate, id]`, keeping `vActive` completely untouched.
+8. **Step 8: Atomic Activation**: Execute a single IndexedDB transaction updating `catalog_meta.activeVersion = vCandidate`.
+9. **Step 9: Preserve Favorites & Preferences**: User favorites and preferences reside in independent stores and are never touched during update.
+10. **Step 10: Retain Previous Catalog on Failure**: If download, validation, storage, or transaction aborts, `catalog_meta.activeVersion` remains `vActive`.
+11. **Step 11: Mark Installed After Activation**: Report update completion only after atomic activation succeeds.
+12. **Step 12: Allow Non-Blocking Retry**: Provide explicit retry controls after any failure without blocking normal browsing.
+
+---
+
+## 12. Atomic Activation, Failure Recovery, and Rollback
+
+1. **Non-Destructive Staging**:
+   - When staging `vCandidate` (e.g., version 41), records are written with compound key `[41, id]`.
+   - The active catalog records with compound key `[40, id]` remain untouched.
+   - All user navigation continues reading from `[40, id]`.
+2. **Atomic Pointer Switch**:
+   - A single IndexedDB transaction writes `catalog_meta["active"] = { activeVersion: 41, ... }`.
+   - From this instant forward, all queries read from version `41`.
+3. **Interruption Safety**:
+   - If the device powers off, the browser crashes, or the network disconnects at *any* millisecond prior to updating `catalog_meta`, the active pointer remains `40`.
+   - On relaunch, the application loads version `40` seamlessly.
+4. **Post-Activation Cleanup**:
+   - Only after `catalog_meta` successfully commits `41`, an asynchronous background sweep deletes records where `version < 41` to conserve device storage.
+5. **Cross-Tab Synchronization**:
+   - Uses `BroadcastChannel('catalog_channel')` to notify other open tabs when an update is activated, prompting them to refresh their local memory cache without page reload.
+
+---
+
+## 13. Favorites Durability Strategy and Backup Export/Import
+
+### Primary Storage: IndexedDB
+User favorites are treated as critical, permanent personal data and are stored in a dedicated `favorites` object store in IndexedDB.
+Favorites are **NEVER** stored in:
+- React component state alone.
+- Service worker Cache Storage.
+- Firebase's temporary browser memory cache.
+- Browser cookies.
+- Replaceable catalog stores that get wiped during synchronization.
+
+### Durability Guarantees
+- **Survives Normal Refreshes**: Directly read from IndexedDB on every load.
+- **Survives Browser Restarts**: IndexedDB commits to disk.
+- **Survives PWA Installation**: Site storage is shared between browser and standalone mode on the same origin.
+- **Survives Service Worker Updates**: Cache storage updates do not touch IndexedDB.
+- **Survives Catalog Updates**: Because catalog records use compound keys `[version, id]`, updates never touch the `favorites` store.
+- **Survives App Code Updates & Migrations**: Schema migrations run non-destructively.
+- **Preserves Timestamps & Stable IDs**: Stores `{ songId: "001", addedAt: 1728000000000 }`.
+- **Missing Catalog Songs**: If a song is removed or renumbered in a newer catalog, the favorite row is **preserved** and displayed as:
+  > *"Song #{songId} (Not in current catalog)"*  
+  with an option for the user to manually remove it. It is **never silently deleted**.
+
+### Unavoidable Storage Limitations
+The user must be made aware of platform limitations where browser data cannot be saved:
+1. User manually clears Safari / Chrome "Clear History and Website Data".
+2. User browses in Private Browsing / Incognito mode (where IndexedDB is ephemeral).
+3. The operating system (particularly iOS WebKit) purges site storage under extreme device storage pressure (mitigated by calling `navigator.storage.persist()`).
+4. Origin or domain changes.
+
+### Versioned JSON Export and Import Backup Design
+To protect users against unexpected device storage loss, an offline-compatible, client-side JSON export/import backup feature is provided:
+- **Export**: Generates and downloads a small, formatted JSON file: `thuthiyin-geethangal-favorites-{YYYY-MM-DD}.json`.
+  ```json
+  {
+    "schemaVersion": 1,
+    "app": "thuthiyin-geethangal",
+    "exportedAt": "2026-10-04T15:00:00.000Z",
+    "favorites": [
+      { "songId": "001", "addedAt": 1728000000000 },
+      { "songId": "042", "addedAt": 1728000100000 },
+      { "songId": "299", "addedAt": 1728000500000 }
+    ]
+  }
+  ```
+- **Import**: Allows selecting a backup `.json` file, parses and validates the schema, deduplicates IDs with existing stored favorites, merges `addedAt` timestamps, and commits them transactionally to IndexedDB.
+- **No Cloud/Account Requirement**: Operates 100% locally on the device; no user accounts or cloud databases are introduced.
+
+---
+
+## 14. Offline-First Architecture & Dual Persistence Systems
+
+### Offline-First Baseline: Never a Blank Screen
+After the first successful online synchronization, launching the application offline must display:
+- Top header / navigation with branding and logo.
+- Bottom navigation bar (if present in Android).
+- App icon and local vector drawables.
+- Page layout and navigation shell.
+- Full lyrics catalog (all hymns).
+- Category browsing grid (`Contents`).
+- Lyrics reader with full text.
+- Song sheets with cached metadata.
+- Favorites list.
+- Settings and themes.
+- Clear offline status indicator pill.
+- Seamless navigation between all local screens.
+- **Zero blank browser error pages**.
+
+### Dual Persistence Systems Breakdown
+
+#### System 1: Service Worker + Cache Storage (`tg-shell-v1`)
+Manages application assets and executable bundles:
+- Next.js application shell HTML (`/`, `/contents`, `/offline`).
+- Bundled JavaScript chunks and CSS styles.
+- Local system fonts and Unicode typography declarations.
+- App icons, launcher graphics, and approved static assets.
+- Offline fallback page (`/offline`).
+- Runtime image cache (`tg-images-v1`) for sheet cover thumbnails.
+
+#### System 2: IndexedDB (`ThuthiyinGeethangalDB`)
+Manages structured domain data and personal state:
+- Versioned song catalog (`songs` store with compound key `[version, id]`).
+- Sheets metadata and ordered track references (`sheets` store).
+- Category indexes and song counts.
+- Active catalog metadata (`catalog_meta`).
+- Candidate / staging catalog during updates.
+- User favorites with timestamps (`favorites` store).
+- User preferences (theme mode, palette, font size) (`preferences` store).
+- Synchronization status and version history.
+
+#### Firebase Network-Only Rule in Service Worker
+The service worker **NEVER** caches Firebase version checks (`/lastUpdateTimestamp.json`) or database REST calls in Cache Storage. Realtime Database calls are network-only; IndexedDB serves as the exclusive, verified local storage layer.
+
+#### Service Worker Update Flow
+- Service worker updates in the background without interrupting active reading.
+- When an update is waiting, an unobtrusive banner notifies the user: *"App update ready. Tap to reload."*
+- App never forces a page reload while a user is actively reading lyrics.
+
+---
+
+## 15. Image Caching and Failure Behavior
+
+1. **Sheet Image Architecture**:
+   - Song sheets contain cover images referenced by remote URLs in field `I`.
+2. **Dedicated Image Cache**:
+   - Uses a dedicated Cache Storage bucket: `tg-images-v1`.
+3. **Runtime Image Strategy**:
+   - Stale-While-Revalidate with a bounded cache limit (maximum 50 images, pruned FIFO).
+4. **Failure & Offline Fallback**:
+   - If an image fails to load (due to CORS restrictions, missing file, or offline without cache), the UI displays a clean, responsive SVG sheet placeholder with the sheet's title and date.
+   - Image loading errors must never crash or prevent navigation into the sheet's song list.
+
+---
+
+## 16. PWA Manifest and iPhone Installation Experience
+
+### Manifest Configuration (`app/manifest.ts`)
+```ts
+import { MetadataRoute } from 'next';
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: 'Thuthiyin Geethangal',
+    short_name: 'Geethangal',
+    description: 'Tamil and Malayalam Christian Hymns & Song Sheets',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#F7FDFF',
+    theme_color: '#005E9B',
+    orientation: 'portrait-primary',
+    icons: [
+      {
+        src: '/icons/icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
+      {
+        src: '/icons/icon-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+      },
+      {
+        src: '/icons/icon-512-maskable.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+    ],
+  };
+}
+```
+
+### iPhone / iPad Installation Workflow
+- **Honesty**: JavaScript cannot trigger installation on iOS.
+- **Detection**:
+  ```ts
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
+  ```
+- **Instructional Bottom Sheet**:
+  - If `isIos && !isStandalone` and the user has not dismissed the notice within the last 14 days:
+    - Display a dismissible educational sheet at the bottom of the screen.
+    - Clear 3-step visual instruction:
+      1. Tap the **Share** button in Safari's toolbar (box with arrow pointing up).
+      2. Scroll down and tap **Add to Home Screen** (`+` icon).
+      3. Tap **Add** in the top right corner.
+    - "Don't show again" button immediately persists a timestamp to `preferences` in IndexedDB.
+
+---
+
+## 17. Screen Wake Lock Lifecycle (Android "Screen Always On" Parity)
+
+### Objective & Android Parity
+The Android application sets `FLAG_KEEP_SCREEN_ON` on the lyrics screen (`SongViewActivity`) so worshippers and musicians can read or sing without the screen sleeping. The web application replicates this behavior via the Screen Wake Lock API.
+
+### Lifecycle Controller (`lib/pwa/wake-lock.ts`)
+1. **Acquire on Active View**: When a lyrics page (`/songs/[id]`) mounts and is visible, automatically request a screen wake lock:
+   ```ts
+   let wakeLockSentinel: WakeLockSentinel | null = null;
+   async function requestWakeLock() {
+     try {
+       if ('wakeLock' in navigator) {
+         wakeLockSentinel = await navigator.wakeLock.request('screen');
+         updateWakeLockState('active');
+         wakeLockSentinel.addEventListener('release', () => {
+           updateWakeLockState('released');
+         });
+       } else {
+         updateWakeLockState('unsupported');
+       }
+     } catch (err) {
+       updateWakeLockState('denied');
+     }
+   }
+   ```
+2. **Active by Default**: Wake lock is requested immediately without requiring user opt-in.
+3. **Release on Unmount**: When navigating away from the lyrics reader, explicitly call `wakeLockSentinel.release()`.
+4. **Re-acquire on Visibility Change**:
+   ```ts
+   document.addEventListener('visibilitychange', async () => {
+     if (document.visibilityState === 'visible' && isLyricsActive) {
+       await requestWakeLock();
+     }
+   });
+   ```
+5. **Re-acquire after Interruption**: Handles tab switches, incoming calls, lock screen wakeups, and navigation returns.
+6. **Explicit Visual Representation**:
+   - The UI includes a clear status indicator pill:
+     - `Active`: Screen sleep prevention active (matching Android default).
+     - `Unsupported`: Browser does not support Wake Lock API.
+     - `Denied`: OS battery saver / permissions prevented lock.
+     - `Released`: User toggled off or page inactive.
+7. **Optional User Control**: If Android includes a screen-stay-on toggle in settings or lyrics action bar, provide an exact toggle switch to release/re-acquire.
+8. **Graceful Fallback**: Failure to acquire wake lock (e.g. low power mode) must **never** prevent lyrics from rendering.
+9. **Platform Honesty**: Acknowledge that web applications cannot override iOS Safari operating system power-saving policies or device auto-lock when Low Power Mode is enforced.
+10. **Device Verification**: Mandatory physical iPhone testing in standalone/Home Screen mode to verify screen stays illuminated for at least 3 minutes.
+
+---
+
+## 18. Theme, Typography, Tamil Rendering, Accessibility, and Responsive Behavior
+
+1. **Theme Design System**:
+   - Vanilla CSS custom properties defined in `styles/themes.css`:
+     - Light Mode: `--bg-primary: #F7FDFF`, `--surface: #FFFFFF`, `--text-primary: #0F172A`, `--text-secondary: #475569`, `--primary: #005E9B`.
+     - Dark Mode: `--bg-primary: #0B1118`, `--surface: #151F2B`, `--text-primary: #F1F5F9`, `--text-secondary: #94A3B8`, `--primary: #38BDF8`.
+   - Theme toggle respects system preference by default, with manual override saved to `preferences`.
+2. **Tamil & Malayalam Typography**:
+   - Modern Unicode font stack:
+     ```css
+     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Mukta Malar", "Noto Sans Tamil", "Noto Sans Malayalam", sans-serif;
+     ```
+   - No legacy ASCII/mojibake encodings.
+   - Clean line-height (`1.6` to `1.8`) for Tamil diacritics and vowel ligatures to prevent vertical clipping.
+3. **iPhone Safe Area Handling**:
+   - Viewport meta: `viewport-fit=cover`.
+   - Container padding:
+     ```css
+     padding-top: max(16px, env(safe-area-inset-top));
+     padding-bottom: max(16px, env(safe-area-inset-bottom));
+     padding-left: max(16px, env(safe-area-inset-left));
+     padding-right: max(16px, env(safe-area-inset-right));
+     ```
+4. **Accessibility (WCAG AA Compliance)**:
+   - Minimum touch targets >= 44x44 CSS pixels for all interactive buttons.
+   - High contrast ratios (minimum 4.5:1 for body text, 3:1 for large headers).
+   - Screen-reader accessible: `aria-expanded` on dropdowns, `aria-live="polite"` on sync progress announcements.
+   - Categories with 0 songs marked with `aria-disabled="true"` rather than being omitted.
+
+---
+
+## 19. Error and Offline States
+
+1. **Zero-Network First Launch**:
+   - Clear banner: *"Internet connection required for initial hymn download. Connect and tap Retry."*
+2. **Network Disruption During Staging**:
+   - Download fails -> Transaction aborts -> Staged candidate is purged -> User notified with retry button -> Previously active catalog untouched.
+3. **Offline Browsing with Active Catalog**:
+   - App functions completely normally. A subtle header badge indicates *"Offline (Hymns v{version})"*.
+4. **Corrupted Song Data from Network**:
+   - Record-level validator catches invalid fields, logs error to internal diagnostic store, and falls back to a placeholder without corrupting the rest of the catalog.
+5. **Storage Quota Exceeded**:
+   - Graceful alert explaining browser storage limit reached. Prompt to clear cached sheet images (never deleting favorites or hymns).
+
+---
+
+## 20. Security, Privacy, Firebase Cost, and Abuse Risks
+
+1. **Zero Secret Leakage**:
+   - No service account keys, private signing keys, or Firebase Admin credentials in repository code or bundles.
+2. **XSS Protection**:
+   - All lyrics, titles, and Firebase strings are rendered strictly via standard React JSX text nodes (`<span>{lyrics}</span>`).
+   - Never use `dangerouslySetInnerHTML`.
+3. **Safe External Links**:
+   - All external links (YouTube, WhatsApp, website) include `rel="noopener noreferrer" target="_blank"`.
+4. **Firebase Bandwidth & Cost Safeguards**:
+   - **No Realtime Listeners**: The app does not maintain open WebSockets (`onValue`) listening to root nodes, avoiding constant background bandwidth.
+   - **REST Single-Shot Reads**: Version check requests only `/lastUpdateTimestamp.json` (~20 bytes).
+   - **Download Once**: The full catalog is fetched only once per catalog version. Subsequent app visits produce zero Firebase egress.
+5. **Security Headers**:
+   - Configured in `next.config.mjs`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and strict Content Security Policy (CSP) permitting Firebase RTDB endpoints and approved image hosts.
+
+---
+
+## 21. Exact Files Expected to Be Created During Phase 1
+
+Upon explicit approval to proceed with Web Phase 1 (Data Foundation), the following exact files will be created:
+
+1. `.gitignore` - Standard Next.js ignores plus sensitive environment files.
+2. `.env.example` - Template showing `NEXT_PUBLIC_FIREBASE_*` variable names with placeholders.
+3. `package.json` - Package manifest with approved stable dependencies.
+4. `tsconfig.json` - Strict TypeScript configuration.
+5. `next.config.mjs` - Next.js config with security headers and image remote patterns.
+6. `app/layout.tsx` - Minimal root layout with safe-area viewport.
+7. `app/page.tsx` - Temporary diagnostic view verifying IndexedDB and sync states.
+8. `lib/firebase/config.ts` - Validated environment config reader.
+9. `lib/firebase/client.ts` - Client-side Firebase app initialization.
+10. `lib/firebase/rtdb-reader.ts` - Typed read client for Firebase RTDB.
+11. `lib/catalog/types.ts` - Complete domain and Firebase data contracts.
+12. `lib/catalog/schema.ts` - Zod runtime schemas for data validation.
+13. `lib/catalog/parser.ts` - Parsers for category `S` and sheet `N` encoded pairs.
+14. `lib/catalog/idb-schema.ts` - IndexedDB store schemas and versioning.
+15. `lib/catalog/storage.ts` - IndexedDB repository (CRUD for songs, sheets, meta).
+16. `lib/catalog/sync-machine.ts` - Initial sync and update state machines.
+17. `lib/favorites/storage.ts` - Dedicated favorites repository.
+18. `lib/preferences/storage.ts` - Dedicated preferences repository.
+19. `lib/utils/song-number.ts` - ID normalization helpers.
+20. `lib/utils/date-parser.ts` - Date conversion helpers.
+21. `tests/unit/parser.test.ts` - Unit tests for category and sheet parsing.
+22. `tests/unit/song-number.test.ts` - Unit tests for normalization.
+23. `tests/integration/idb-catalog.test.ts` - Automated IndexedDB integration tests using `fake-indexeddb`.
+
+---
+
+## 22. Dependencies Proposed and Why Each Is Needed
+
+### Production Dependencies
+| Package | Proposed Version | Rationale |
+|---|---|---|
+| `next` | `^14.2.x` (or stable `15.x`) | Core web application framework (App Router, static rendering, PWA support). |
+| `react` | `^18.3.x` (or `^19.x`) | Core UI library. |
+| `react-dom` | `^18.3.x` (or `^19.x`) | DOM renderer for React. |
+| `firebase` | `^10.13.x` | Official client SDK for modular Realtime Database reads. |
+| `idb` | `^8.0.x` | Lightweight (1.2kB) promise-based wrapper around IndexedDB for robust async transactions. |
+| `zod` | `^3.23.x` | Lightweight runtime schema validation to ensure remote Firebase data is safe before staging. |
+
+### Development Dependencies
+| Package | Proposed Version | Rationale |
+|---|---|---|
+| `typescript` | `^5.5.x` | Static typing and compile-time correctness. |
+| `@types/node` | `^20.x` | Type definitions for Node.js build runtime. |
+| `@types/react` | `^18.3.x` | Type definitions for React. |
+| `@types/react-dom` | `^18.3.x` | Type definitions for React DOM. |
+| `vitest` | `^2.0.x` | Fast, modern test runner for unit and integration tests. |
+| `fake-indexeddb` | `^6.0.x` | In-memory IndexedDB implementation for reliable automated testing of staging/rollback without a real browser. |
+
+---
+
+## 23. Automated Tests and Commands
+
+### Test Execution Commands
+- `npm run test`: Executes Vitest test suite once across all unit and integration tests.
+- `npm run test:watch`: Runs tests in interactive watch mode during development.
+- `npm run build`: Executes Next.js production build and TypeScript type check.
+
+### Automated Test Cases Planned for Phase 1
+1. **Parser Tests (`tests/unit/parser.test.ts`)**:
+   - Verify category `....` is preserved exactly without alteration.
+   - Verify category `mal` is parsed as Malayalam.
+   - Verify standard Tamil character categories (`அ`, `க`, etc.).
+   - Verify sheet string `(1,5),(2,25)` parses into `[{ order: 1, songId: "005" }, { order: 2, songId: "025" }]`.
+   - Verify malformed pairs (e.g. `(abc,5)`) fail gracefully without throwing.
+2. **Song ID Normalization (`tests/unit/song-number.test.ts`)**:
+   - `"1"` -> `"001"`, `"42"` -> `"042"`, `"299"` -> `"299"`, `"1001"` -> `"1001"`.
+3. **IndexedDB Staging & Rollback (`tests/integration/idb-catalog.test.ts`)**:
+   - Verify full catalog stages into `v1` and activates `catalog_meta["active"] = 1`.
+   - Simulate interrupted staging of `v2`; verify `catalog_meta["active"]` remains `1` and `v1` songs are intact.
+   - Verify favorite added during `v1` survives catalog upgrade to `v2`.
+
+---
+
+## 24. Numbered Desktop-Browser Verification Steps
+
+1. Start development server: `npm run dev`.
+2. Open `http://localhost:3000` in Chrome/Firefox.
+3. Observe initial diagnostic UI showing `NO_CATALOG` state.
+4. Click "Perform Initial Sync" (using mock or read-only Firebase emulator data).
+5. Verify progress indicator transitions: `FETCHING` -> `VALIDATING` -> `WRITING` -> `ACTIVE`.
+6. Inspect browser DevTools -> Application -> IndexedDB -> `ThuthiyinGeethangalDB`.
+7. Confirm object stores populated: `catalog_meta` (`activeVersion: N`), `songs`, `sheets`.
+8. Disconnect network in DevTools (Network tab -> "Offline").
+9. Reload page (`Ctrl+R` / `Cmd+R`).
+10. Confirm catalog reads directly from IndexedDB without network requests and displays active state.
+11. Add a song to favorites; confirm record written to `favorites` store.
+12. Simulate a catalog update; confirm favorites remain completely untouched.
+
+---
+
+## 25. Numbered Physical-iPhone Verification Steps (Local Testing, No Deployment)
+
+1. Serve local production build over secure localhost / local network HTTPS (e.g. `next dev --experimental-https` or local reverse proxy on LAN IP) to allow iPhone on the same Wi-Fi network to connect via HTTPS, without deploying to Vercel.
+2. Open local HTTPS URL on physical iPhone using Safari.
+3. Observe clean layout respecting notch and dynamic island safe areas (`env(safe-area-inset-top)`).
+4. Tap "Perform Initial Sync" over local network / Wi-Fi; verify complete progress bar animation.
+5. Tap Safari **Share** button -> **Add to Home Screen** -> Tap **Add**.
+6. Verify home screen icon, title ("Geethangal"), and clean launch screen.
+7. Launch the app from the Home Screen icon; confirm standalone mode (no Safari address bar).
+8. Enable iPhone **Airplane Mode** (completely offline).
+9. Force-close the app from iOS App Switcher and relaunch from the Home Screen icon.
+10. Confirm the application opens immediately and displays the installed catalog offline.
+11. Navigate to a lyrics screen; confirm Tamil Unicode renders crisply without font box artifacts.
+12. Leave the lyrics screen open for 3 minutes without touching; confirm the screen remains awake (Wake Lock active).
+13. Switch to another app, then return; confirm wake lock re-acquires without error.
+14. Disable Airplane Mode; trigger a catalog update check; confirm non-blocking update prompt.
+
+---
+
+## 26. Known Limitations
+
+1. **iOS Safari Storage Eviction**:
+   - Under severe device storage pressure, iOS WebKit may purge IndexedDB data for web apps unused for extended periods. (Mitigated by requesting `navigator.storage.persist()` when available and providing a JSON backup export/import feature).
+2. **No Programmatic iOS Install**:
+   - Safari iOS does not support programmatic install prompts; user guidance must remain instructional.
+3. **Cross-Device Favorites**:
+   - Without user authentication and cloud synchronization, favorites are bound to the local device's browser/PWA instance.
+4. **Wake Lock in Low Power Mode**:
+   - iOS may reject or revoke screen wake locks when the battery is in Low Power Mode.
+
+---
+
+## 27. Safe Rollback Strategy
+
+1. **Client-Side Data Rollback**:
+   - Because catalog versions are keyed as compound keys `[version, id]`, if a newly activated version exhibits unexpected runtime issues, the app can roll back `catalog_meta["active"]` to the previous version integer in a single transaction.
+2. **Local Build Rollback**:
+   - Re-compiling a previous clean source checkout via `npm run build` instantly restores the verified local build artifact.
+3. **Repository Rollback**:
+   - Strictly git-safe: if an implementation phase needs to be rolled back, clean commits can be reverted using `git revert` without rewriting published history.
+
+---
+
+## 28. Explicit Implementation Readiness Breakdown & Items Requiring User Input
+
+### Implementation Readiness Breakdown
+
+#### 1. What Can Be Implemented Immediately (Phase 1 Local Scope)
+- Next.js application scaffold with App Router and TypeScript at the repository root.
+- Pure CSS design system foundation with CSS custom properties.
+- Complete domain types and Zod runtime validation schemas for songs, sheets, and metadata.
+- Parsers for liturgical Tamil categories (`S`), special `....`, `mal`, and sheet encoded pairs `N`.
+- Complete IndexedDB storage engine (`idb`) with compound version keys `[version, id]` and independent `favorites`/`preferences` stores.
+- Initial synchronization state machine and non-destructive 12-step catalog update engine.
+- Favorites storage engine with versioned JSON export and import backup utilities.
+- Screen Wake Lock lifecycle manager with visibility event listeners and status representation.
+- Comprehensive automated test suite (Vitest + `fake-indexeddb`) verifying parsers, ID normalization, staging, atomic commit, rollback, and favorites preservation.
+- Local diagnostic dashboard (`app/page.tsx`) to verify all data flows.
+
+#### 2. What Is Now Fully Available in Reference Snapshot (Unblocked)
+- App launcher icon (`applogo2024.jpg`) and header logo/title banners (`app_title.png` light & dark).
+- Official color hex codes (`res/values/colors.xml`) and light/dark theme attributes (`res/values/themes.xml`, `res/values-night/themes.xml`).
+- Layout dimensions, margins, and component heights directly extracted from the 16 layout XMLs.
+- Button graphics and drawables (`os_*.png`, `star_*.png`, `back_btn.png`, `on_btn.png`, `off_btn.png`, `plus_btn.png`, `minus_btn.png`).
+- Vector drawables ready for SVG conversion (`baseline_wifi_tethering_24.xml`, `settings_light.xml`, `settings_dark.xml`, `baseline_search_24.xml`).
+- Localized UI text strings and toast messages (`res/values/strings.xml`).
+- Complete application logic and edge-case handling across 15 Java files.
+
+#### 3. What Requires Screenshots or Screen Recordings
+- Visual proof of physical Android phone screens (MainActivity, Contents grid, Song list, SongView lyrics reader, Search keypad, Sheets gallery, Favorites, Settings, Info, and Update dialogs) to ensure 100% exact replica styling, margins, elevations, and dialog aesthetics.
+
+#### 4. What Requires Firebase Configuration
+- Public web configuration environment variables placed in `.env.local`:
+  `NEXT_PUBLIC_FIREBASE_API_KEY`
+  `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+  `NEXT_PUBLIC_FIREBASE_DATABASE_URL`
+  `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+  `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+  `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+  `NEXT_PUBLIC_FIREBASE_APP_ID`
+- Confirmation of whether public read access is enabled on production RTDB or emulator suite is used for Phase 1.
+
+#### 5. What Cannot Be Identical Because of Browser / iOS Limitations
+- **Programmatic App Install on iOS**: Safari requires manual Share -> Add to Home Screen; instructional bottom sheet used instead of silent install.
+- **Screen Always-On in Low Power Mode**: Web Screen Wake Lock API is suspended by iOS when battery saver is active; fails gracefully without degrading lyrics.
+- **Native OS App Intents**: YouTube and WhatsApp open via Universal Links or mobile web tabs (`_blank`) instead of native Android intent dispatchers.
+- **Persistent Private App Storage**: Web storage can be evicted by iOS WebKit under extreme device storage pressure; mitigated by `navigator.storage.persist()` and local JSON export/import backup.
+
+#### 6. Renewed Approval Status
+- **Explicit Approval Required**: Because this update clarifies and materially expands the product requirements to strict Android feature/UI parity, asset request protocols, and offline dual-persistence constraints, this revised implementation plan requires renewed user approval before any code scaffolding or package installation begins.

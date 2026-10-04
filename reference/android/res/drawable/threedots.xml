@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="500dp" android:viewportHeight="1000" android:viewportWidth="1000" android:width="500dp">
+        
+    <path android:fillColor="#fff" android:name="Ellipse 1" android:pathData="m500 45c76.2 0 138 61.8 138 138c0 76.2 -61.8 138 -138 138c-76.2 0 -138 -61.8 -138 -138c0 -76.2 61.8 -138 138 -138z"/>
+        
+    <path android:fillColor="#fff" android:name="Ellipse 1 copy" android:pathData="m500 349c76.2 0 138 61.8 138 138c0 76.2 -61.8 138 -138 138c-76.2 0 -138 -61.8 -138 -138c0 -76.2 61.8 -138 138 -138z"/>
+        
+    <path android:fillColor="#fff" android:name="Ellipse 1 copy 2" android:pathData="m500 653c76.2 0 138 61.8 138 138c0 76.2 -61.8 138 -138 138c-76.2 0 -138 -61.8 -138 -138c0 -76.2 61.8 -138 138 -138z"/>
+    
+</vector>

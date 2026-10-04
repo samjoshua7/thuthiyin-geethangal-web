@@ -1,0 +1,46 @@
+<resources>
+
+    <string name="app_name">Thuthiyin Geethangal</string>
+
+    <string-array name="sort_options">
+        <item>Recently added</item>
+        <item>By song number</item>
+        <item>Alphabetical order</item>
+    </string-array>
+
+    <string-array name="sort_options_songs">
+        <item>Alphabetical Order</item>
+        <item>Firebase Stored Order</item>
+    </string-array>
+
+    <string-array name="sort_options_songsheets">
+        <item>Sort by date</item>
+        <item>Sort by name</item>
+    </string-array>
+    <string name="no_songs_for_letter">No songs are currently available for this letter.</string>
+    <string name="lyrics_up_to_date">Lyrics are up to date.</string>
+    <string name="update_available_title">Lyrics Update Available</string>
+    <string name="update_in_progress">Updating lyrics catalog…</string>
+    <string name="update_failed_toast">Update failed. Previous lyrics catalog preserved. Tap to retry.</string>
+    <string name="update_success_toast">Data updated successfully.</string>
+    <string name="no_internet_update">No internet connection. Cannot check for updates.</string>
+    <string name="song_unavailable_format">Song %1$s (Unavailable)</string>
+
+    <!-- Theme & Palette Strings -->
+    <string name="theme_palette_title">Color Theme</string>
+    <string name="palette_blue">Celestial Blue</string>
+    <string name="palette_maroon">Royal Maroon</string>
+    <string name="palette_emerald">Deep Emerald</string>
+    <string name="palette_purple">Imperial Purple</string>
+    <string name="dark_mode_title">Dark Mode</string>
+
+    <!-- Accessibility Descriptions -->
+    <string name="back_button_desc">Back</string>
+    <string name="search_button_desc">Search</string>
+    <string name="screen_keep_awake_desc">Toggle Screen Timeout</string>
+    <string name="favorite_button_desc">Toggle Favorite</string>
+    <string name="settings_button_desc">Settings</string>
+    <string name="info_button_desc">Information</string>
+    <string name="zoom_in_desc">Increase font size</string>
+    <string name="zoom_out_desc">Decrease font size</string>
+</resources>

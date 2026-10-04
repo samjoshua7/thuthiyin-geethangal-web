@@ -1,0 +1,52 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Base application dark theme. -->
+    <style name="Base.Theme.ThuthiyinGeethangal2" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/palette_blue_primary</item>
+        <item name="colorPrimaryDark">@color/palette_blue_primary_dark</item>
+        <item name="colorSecondary">#FFFFFF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurface">@color/palette_blue_background_dark</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="android:windowBackground">@color/palette_blue_background_dark</item>
+        <item name="colorPrimaryVariant">@color/palette_blue_primary_dark</item>
+        <item name="colorAccent">@color/palette_blue_primary</item>
+        <item name="buttonTextColorCustom">#FFFFFF</item>
+    </style>
+
+    <!-- Default Night Theme -->
+    <style name="Theme.ThuthiyinGeethangal2" parent="Theme.ThuthiyinGeethangal2.Blue" />
+
+    <!-- Palette 1: Celestial Blue (Night) -->
+    <style name="Theme.ThuthiyinGeethangal2.Blue" parent="Base.Theme.ThuthiyinGeethangal2">
+        <item name="colorPrimary">@color/palette_blue_primary</item>
+        <item name="colorPrimaryDark">@color/palette_blue_primary_dark</item>
+        <item name="colorSurface">@color/palette_blue_background_dark</item>
+        <item name="android:windowBackground">@color/palette_blue_background_dark</item>
+    </style>
+
+    <!-- Palette 2: Royal Maroon (Night) -->
+    <style name="Theme.ThuthiyinGeethangal2.Maroon" parent="Base.Theme.ThuthiyinGeethangal2">
+        <item name="colorPrimary">@color/palette_maroon_primary</item>
+        <item name="colorPrimaryDark">@color/palette_maroon_primary_dark</item>
+        <item name="colorSurface">@color/palette_maroon_background_dark</item>
+        <item name="android:windowBackground">@color/palette_maroon_background_dark</item>
+    </style>
+
+    <!-- Palette 3: Deep Emerald (Night) -->
+    <style name="Theme.ThuthiyinGeethangal2.Emerald" parent="Base.Theme.ThuthiyinGeethangal2">
+        <item name="colorPrimary">@color/palette_emerald_primary</item>
+        <item name="colorPrimaryDark">@color/palette_emerald_primary_dark</item>
+        <item name="colorSurface">@color/palette_emerald_background_dark</item>
+        <item name="android:windowBackground">@color/palette_emerald_background_dark</item>
+    </style>
+
+    <!-- Palette 4: Imperial Purple (Night) -->
+    <style name="Theme.ThuthiyinGeethangal2.Purple" parent="Base.Theme.ThuthiyinGeethangal2">
+        <item name="colorPrimary">@color/palette_purple_primary</item>
+        <item name="colorPrimaryDark">@color/palette_purple_primary_dark</item>
+        <item name="colorSurface">@color/palette_purple_background_dark</item>
+        <item name="android:windowBackground">@color/palette_purple_background_dark</item>
+    </style>
+
+</resources>

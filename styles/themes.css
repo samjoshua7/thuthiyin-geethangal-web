@@ -1,0 +1,140 @@
+/* Semantic Theme Variables mapped from Android colors.xml, themes.xml, and values-night/themes.xml */
+
+:root {
+  /* Default Palette: Celestial Blue */
+  --palette-blue-primary: #005E9B;
+  --palette-blue-primary-dark: #004370;
+  --palette-blue-bg-light: #F7FDFF;
+  --palette-blue-bg-dark: #1A2228;
+
+  /* Palette: Royal Maroon */
+  --palette-maroon-primary: #8B0000;
+  --palette-maroon-primary-dark: #5C0000;
+  --palette-maroon-bg-light: #FFF8F8;
+  --palette-maroon-bg-dark: #261B1B;
+
+  /* Palette: Deep Emerald */
+  --palette-emerald-primary: #005C4B;
+  --palette-emerald-primary-dark: #003D32;
+  --palette-emerald-bg-light: #F4FBF9;
+  --palette-emerald-bg-dark: #1A2421;
+
+  /* Palette: Imperial Purple */
+  --palette-purple-primary: #5E35B1;
+  --palette-purple-primary-dark: #4527A0;
+  --palette-purple-bg-light: #FAF8FF;
+  --palette-purple-bg-dark: #221C28;
+
+  /* Common */
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+  --color-status-gray: #8F8F8F;
+  --color-status-synced: #005E9B;
+  --color-status-update: #FFA000;
+
+  /* Default Active Light Theme (Celestial Blue) */
+  --color-primary: var(--palette-blue-primary);
+  --color-primary-dark: var(--palette-blue-primary-dark);
+  --color-secondary: var(--palette-blue-primary);
+  --color-background: var(--palette-blue-bg-light);
+  --color-surface: #FFFFFF;
+  --color-on-primary: #FFFFFF;
+  --color-on-surface: #000000;
+  --color-on-surface-variant: #555555;
+  --button-text-custom: #FFFFFF;
+  --color-divider: #E0E0E0;
+}
+
+/* Palette Variations in Light Mode */
+[data-palette="blue"] {
+  --color-primary: var(--palette-blue-primary);
+  --color-primary-dark: var(--palette-blue-primary-dark);
+  --color-secondary: var(--palette-blue-primary);
+  --color-background: var(--palette-blue-bg-light);
+}
+
+[data-palette="maroon"] {
+  --color-primary: var(--palette-maroon-primary);
+  --color-primary-dark: var(--palette-maroon-primary-dark);
+  --color-secondary: var(--palette-maroon-primary);
+  --color-background: var(--palette-maroon-bg-light);
+}
+
+[data-palette="emerald"] {
+  --color-primary: var(--palette-emerald-primary);
+  --color-primary-dark: var(--palette-emerald-primary-dark);
+  --color-secondary: var(--palette-emerald-primary);
+  --color-background: var(--palette-emerald-bg-light);
+}
+
+[data-palette="purple"] {
+  --color-primary: var(--palette-purple-primary);
+  --color-primary-dark: var(--palette-purple-primary-dark);
+  --color-secondary: var(--palette-purple-primary);
+  --color-background: var(--palette-purple-bg-light);
+}
+
+/* Dark Mode Overrides */
+[data-theme="dark"] {
+  --color-primary: var(--palette-blue-primary);
+  --color-primary-dark: var(--palette-blue-primary-dark);
+  --color-secondary: #FFFFFF;
+  --color-background: var(--palette-blue-bg-dark);
+  --color-surface: #1E2830;
+  --color-on-primary: #FFFFFF;
+  --color-on-surface: #FFFFFF;
+  --color-on-surface-variant: #CCCCCC;
+  --button-text-custom: #FFFFFF;
+  --color-divider: #333333;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --color-primary: var(--palette-blue-primary);
+    --color-primary-dark: var(--palette-blue-primary-dark);
+    --color-secondary: #FFFFFF;
+    --color-background: var(--palette-blue-bg-dark);
+    --color-surface: #1E2830;
+    --color-on-primary: #FFFFFF;
+    --color-on-surface: #FFFFFF;
+    --color-on-surface-variant: #CCCCCC;
+    --button-text-custom: #FFFFFF;
+    --color-divider: #333333;
+  }
+}
+
+[data-theme="dark"][data-palette="blue"] {
+  --color-primary: var(--palette-blue-primary);
+  --color-primary-dark: var(--palette-blue-primary-dark);
+  --color-background: var(--palette-blue-bg-dark);
+  --color-surface: #1E2830;
+  --color-on-surface: #FFFFFF;
+  --color-secondary: #FFFFFF;
+}
+
+[data-theme="dark"][data-palette="maroon"] {
+  --color-primary: var(--palette-maroon-primary);
+  --color-primary-dark: var(--palette-maroon-primary-dark);
+  --color-background: var(--palette-maroon-bg-dark);
+  --color-surface: #2E2222;
+  --color-on-surface: #FFFFFF;
+  --color-secondary: #FFFFFF;
+}
+
+[data-theme="dark"][data-palette="emerald"] {
+  --color-primary: var(--palette-emerald-primary);
+  --color-primary-dark: var(--palette-emerald-primary-dark);
+  --color-background: var(--palette-emerald-bg-dark);
+  --color-surface: #1F2E29;
+  --color-on-surface: #FFFFFF;
+  --color-secondary: #FFFFFF;
+}
+
+[data-theme="dark"][data-palette="purple"] {
+  --color-primary: var(--palette-purple-primary);
+  --color-primary-dark: var(--palette-purple-primary-dark);
+  --color-background: var(--palette-purple-bg-dark);
+  --color-surface: #292233;
+  --color-on-surface: #FFFFFF;
+  --color-secondary: #FFFFFF;
+}
