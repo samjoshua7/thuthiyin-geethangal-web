@@ -1,0 +1,38 @@
+{
+  "id": "/",
+  "name": "துதியின் கீதங்கள் (Thuthiyin Geethangal)",
+  "short_name": "கீதங்கள்",
+  "description": "Tamil and Malayalam Christian Hymns & Song Sheets with complete offline capability",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#005E9B",
+  "theme_color": "#005E9B",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "books",
+    "lifestyle",
+    "utilities"
+  ],
+  "lang": "ta"
+}

@@ -3,22 +3,19 @@
 import React, { useEffect, useState } from 'react';
 import { AppHeader } from '@/components/shell/AppHeader';
 import { Toast } from '@/components/ui/Toast';
-import { UpdateDialog } from '@/components/home/UpdateDialog';
 import { getActivePointer } from '@/lib/catalog/storage';
 import { checkForCatalogUpdates } from '@/lib/catalog/sync-machine';
+import { isStandalone } from '@/lib/pwa/install-manager';
+import { useModalCoordinator } from '@/components/providers/ModalCoordinator';
+import { INSTALL_STRINGS } from '@/lib/constants/strings';
 
 export default function AboutPage() {
   const [lyricsVersion, setLyricsVersion] = useState<number>(0);
   const [checking, setChecking] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [updateInfo, setUpdateInfo] = useState<{
-    isOpen: boolean;
-    serverVersion: number;
-    alertMessage?: string;
-  }>({
-    isOpen: false,
-    serverVersion: 0,
-  });
+  const [standalone, setStandalone] = useState(false);
+
+  const { requestOverlay } = useModalCoordinator();
 
   const loadVersion = async () => {
     try {
@@ -33,6 +30,7 @@ export default function AboutPage() {
 
   useEffect(() => {
     loadVersion();
+    setStandalone(isStandalone());
   }, []);
 
   const handleCheckForUpdates = async () => {
@@ -48,10 +46,15 @@ export default function AboutPage() {
       const res = await checkForCatalogUpdates();
       setChecking(false);
       if (res.hasUpdate) {
-        setUpdateInfo({
-          isOpen: true,
+        requestOverlay({
+          type: 'catalog-update-available',
           serverVersion: res.serverVersion,
           alertMessage: res.alertMessage,
+          onSuccess: (version: number) => {
+            setLyricsVersion(version);
+            setToastMessage(`Data updated successfully. (v.${version})`);
+          },
+          onDismiss: () => {},
         });
       } else {
         setToastMessage(`Lyrics are up to date. (v.${res.activeVersion})`);
@@ -63,10 +66,11 @@ export default function AboutPage() {
     }
   };
 
-  const handleUpdateSuccess = (version: number) => {
-    setUpdateInfo({ isOpen: false, serverVersion: version });
-    setLyricsVersion(version);
-    setToastMessage(`Data updated successfully. (v.${version})`);
+  const handleOpenInstallSheet = () => {
+    requestOverlay({
+      type: 'install-app',
+      source: 'manual',
+    });
   };
 
   return (
@@ -87,8 +91,8 @@ export default function AboutPage() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '40px 20px',
-          gap: 28,
+          padding: '32px 20px',
+          gap: 24,
           textAlign: 'center',
         }}
       >
@@ -126,6 +130,64 @@ export default function AboutPage() {
           <div>30.10.2024 (Wednesday)</div>
         </div>
 
+        {/* Permanent Install App Action */}
+        <div style={{ width: '100%', maxWidth: 360, marginTop: 12 }}>
+          {standalone ? (
+            <div
+              style={{
+                padding: '12px 16px',
+                backgroundColor: 'rgba(0, 94, 155, 0.08)',
+                border: '1px solid rgba(0, 94, 155, 0.2)',
+                borderRadius: 14,
+                fontSize: '0.9rem',
+                fontWeight: 600,
+                color: 'var(--color-primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}
+            >
+              <span>{INSTALL_STRINGS.installedStatus}</span>
+            </div>
+          ) : (
+            <button
+              onClick={handleOpenInstallSheet}
+              className="ios-pressable"
+              style={{
+                width: '100%',
+                padding: '14px 20px',
+                backgroundColor: 'rgba(0, 94, 155, 0.08)',
+                border: '1.5px solid var(--color-primary)',
+                borderRadius: 14,
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '0.95rem',
+                  fontWeight: 700,
+                  color: 'var(--color-primary)',
+                }}
+              >
+                {INSTALL_STRINGS.installManualAction}
+              </span>
+              <span
+                style={{
+                  fontSize: '0.78rem',
+                  color: 'var(--color-text-secondary, #757575)',
+                }}
+              >
+                {INSTALL_STRINGS.installManualDesc}
+              </span>
+            </button>
+          )}
+        </div>
+
         {/* Check for Updates Pill Button */}
         <button
           onClick={handleCheckForUpdates}
@@ -142,20 +204,12 @@ export default function AboutPage() {
             boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
             cursor: checking ? 'wait' : 'pointer',
             opacity: checking ? 0.7 : 1,
-            marginTop: 24,
+            marginTop: 12,
           }}
         >
           {checking ? 'Checking…' : 'Check for Updates'}
         </button>
       </main>
-
-      <UpdateDialog
-        isOpen={updateInfo.isOpen}
-        serverVersion={updateInfo.serverVersion}
-        alertMessage={updateInfo.alertMessage}
-        onSuccess={handleUpdateSuccess}
-        onDismiss={() => setUpdateInfo((prev) => ({ ...prev, isOpen: false }))}
-      />
 
       <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
     </div>

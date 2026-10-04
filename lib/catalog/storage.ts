@@ -189,29 +189,32 @@ export async function pruneOldCatalogVersions(currentActiveVersion: number): Pro
   const tx = db.transaction(['songs', 'sheets', 'catalog_versions'], 'readwrite');
 
   const versionsStore = tx.objectStore('catalog_versions');
-  const allVersions = await versionsStore.getAllKeys();
+  const allKeys = await versionsStore.getAllKeys();
+  const allVersions = (allKeys as number[]).filter((v) => typeof v === 'number');
 
-  for (const v of allVersions) {
-    if (v < currentActiveVersion) {
-      // Delete old songs
-      const songIdx = tx.objectStore('songs').index('version_idx');
-      let songCursor = await songIdx.openCursor(v);
-      while (songCursor) {
-        await songCursor.delete();
-        songCursor = await songCursor.continue();
-      }
+  // Retain immediately preceding version as a recoverable fallback
+  const older = allVersions.filter((v) => v < currentActiveVersion).sort((a, b) => b - a);
+  const toDelete = older.slice(1); // keeps older[0] intact
 
-      // Delete old sheets
-      const sheetIdx = tx.objectStore('sheets').index('version_idx');
-      let sheetCursor = await sheetIdx.openCursor(v);
-      while (sheetCursor) {
-        await sheetCursor.delete();
-        sheetCursor = await sheetCursor.continue();
-      }
-
-      // Delete old version metadata
-      await versionsStore.delete(v);
+  for (const v of toDelete) {
+    // Delete old songs
+    const songIdx = tx.objectStore('songs').index('version_idx');
+    let songCursor = await songIdx.openCursor(v);
+    while (songCursor) {
+      await songCursor.delete();
+      songCursor = await songCursor.continue();
     }
+
+    // Delete old sheets
+    const sheetIdx = tx.objectStore('sheets').index('version_idx');
+    let sheetCursor = await sheetIdx.openCursor(v);
+    while (sheetCursor) {
+      await sheetCursor.delete();
+      sheetCursor = await sheetCursor.continue();
+    }
+
+    // Delete old version metadata
+    await versionsStore.delete(v);
   }
 
   await tx.done;

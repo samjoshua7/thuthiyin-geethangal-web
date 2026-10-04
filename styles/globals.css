@@ -314,3 +314,73 @@ a {
   background-color: rgba(44, 44, 46, 0.92);
   border: 0.5px solid rgba(255, 255, 255, 0.15);
 }
+
+/* iOS Bottom Sheet Animations & Styles */
+@keyframes iosSheetSlideUp {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.ios-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 999;
+  animation: iosBackdropFade 0.22s ease forwards;
+}
+
+.ios-sheet-container {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  background-color: var(--color-surface);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+  padding: 12px 20px calc(24px + var(--sab)) 20px;
+  animation: iosSheetSlideUp 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  max-height: 85vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-theme='light'] .ios-sheet-container {
+  background-color: #FFFFFF;
+}
+
+[data-theme='dark'] .ios-sheet-container {
+  background-color: #1C1C1E;
+}
+
+.ios-sheet-drag-handle {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: var(--color-divider);
+  margin: 0 auto 16px auto;
+  opacity: 0.8;
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  .ios-page-transition,
+  .ios-alert-box,
+  .ios-backdrop,
+  .ios-sheet-backdrop,
+  .ios-sheet-container,
+  .ios-toast {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+

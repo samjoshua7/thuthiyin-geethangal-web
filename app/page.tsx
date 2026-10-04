@@ -10,32 +10,24 @@ import { ChatIcon } from '@/components/icons/ChatIcon';
 import { InfoIcon } from '@/components/icons/InfoIcon';
 import { SettingsIcon } from '@/components/icons/SettingsIcon';
 import { Toast } from '@/components/ui/Toast';
-import { FirstVisitDialog } from '@/components/home/FirstVisitDialog';
-import { UpdateDialog } from '@/components/home/UpdateDialog';
 import { useTheme } from '@/components/providers/ThemeProvider';
+import { useModalCoordinator } from '@/components/providers/ModalCoordinator';
 import { getActivePointer } from '@/lib/catalog/storage';
-import { checkForCatalogUpdates, executeCatalogSync } from '@/lib/catalog/sync-machine';
+import { checkForCatalogUpdates } from '@/lib/catalog/sync-machine';
 import { ActiveCatalogPointer } from '@/lib/catalog/types';
+import { shouldShowAutoPrompt, recordInstallShownSession, IDLE_DELAY_MS } from '@/lib/pwa/install-manager';
 
 export default function HomePage() {
   const router = useRouter();
   const { preferences } = useTheme();
+  const { requestOverlay, isOverlayActive } = useModalCoordinator();
 
   const [activePointer, setActivePointer] = useState<ActiveCatalogPointer | null>(null);
   const [hasCheckedInitialCatalog, setHasCheckedInitialCatalog] = useState(false);
-  const [showFirstVisitDialog, setShowFirstVisitDialog] = useState(false);
 
   // Update check and status
   const [statusColor, setStatusColor] = useState<string>('#8F8F8F');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [updateInfo, setUpdateInfo] = useState<{
-    isOpen: boolean;
-    serverVersion: number;
-    alertMessage?: string;
-  }>({
-    isOpen: false,
-    serverVersion: 0,
-  });
 
   // Check installed catalog on mount
   useEffect(() => {
@@ -51,7 +43,10 @@ export default function HomePage() {
 
         if (!pointer) {
           // No catalog installed - show first-time welcome dialog
-          setShowFirstVisitDialog(true);
+          requestOverlay({
+            type: 'initial-catalog-install',
+            onSuccess: handleFirstVisitSuccess,
+          });
           setStatusColor('#8F8F8F');
         } else {
           // Catalog exists - set synced color and perform background check if online
@@ -62,10 +57,12 @@ export default function HomePage() {
               if (!mounted) return;
               if (res.hasUpdate) {
                 setStatusColor('#FFA000');
-                setUpdateInfo({
-                  isOpen: true,
+                requestOverlay({
+                  type: 'catalog-update-available',
                   serverVersion: res.serverVersion,
                   alertMessage: res.alertMessage,
+                  onSuccess: handleUpdateSuccess,
+                  onDismiss: () => {},
                 });
               } else {
                 setStatusColor('#005E9B');
@@ -85,12 +82,40 @@ export default function HomePage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [requestOverlay]);
+
+  // Qualified idle prompt for PWA installation (4s idle on home screen)
+  useEffect(() => {
+    if (!hasCheckedInitialCatalog || !activePointer) return;
+    if (isOverlayActive('initial-catalog-install') || isOverlayActive('catalog-update-available')) return;
+
+    let cancelled = false;
+
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
+      const shouldPrompt = await shouldShowAutoPrompt();
+      if (shouldPrompt && !cancelled) {
+        recordInstallShownSession();
+        requestOverlay({
+          type: 'install-app',
+          source: 'automatic',
+        });
+      }
+    }, IDLE_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hasCheckedInitialCatalog, activePointer, isOverlayActive, requestOverlay]);
 
   // Manual status icon click handler
   const handleStatusClick = async () => {
     if (!activePointer) {
-      setShowFirstVisitDialog(true);
+      requestOverlay({
+        type: 'initial-catalog-install',
+        onSuccess: handleFirstVisitSuccess,
+      });
       return;
     }
 
@@ -105,10 +130,12 @@ export default function HomePage() {
       const res = await checkForCatalogUpdates();
       if (res.hasUpdate) {
         setStatusColor('#FFA000');
-        setUpdateInfo({
-          isOpen: true,
+        requestOverlay({
+          type: 'catalog-update-available',
           serverVersion: res.serverVersion,
           alertMessage: res.alertMessage,
+          onSuccess: handleUpdateSuccess,
+          onDismiss: () => {},
         });
       } else {
         setStatusColor('#005E9B');
@@ -121,14 +148,12 @@ export default function HomePage() {
   };
 
   const handleFirstVisitSuccess = (version: number) => {
-    setShowFirstVisitDialog(false);
     setStatusColor('#005E9B');
     setToastMessage(`Initial synchronization complete. All songs available offline. (v.${version})`);
     getActivePointer().then(setActivePointer);
   };
 
   const handleUpdateSuccess = (version: number) => {
-    setUpdateInfo({ isOpen: false, serverVersion: version });
     setStatusColor('#005E9B');
     setToastMessage(`Data updated successfully. (v.${version})`);
     getActivePointer().then(setActivePointer);
@@ -473,22 +498,6 @@ export default function HomePage() {
           </Link>
         </div>
       </div>
-
-      {/* First Visit Dialog */}
-      <FirstVisitDialog
-        isOpen={showFirstVisitDialog}
-        onSuccess={handleFirstVisitSuccess}
-        onDismiss={() => setShowFirstVisitDialog(false)}
-      />
-
-      {/* Update Dialog */}
-      <UpdateDialog
-        isOpen={updateInfo.isOpen}
-        serverVersion={updateInfo.serverVersion}
-        alertMessage={updateInfo.alertMessage}
-        onSuccess={handleUpdateSuccess}
-        onDismiss={() => setUpdateInfo((prev) => ({ ...prev, isOpen: false }))}
-      />
 
       {/* Toast Feedback */}
       <Toast message={toastMessage} onClose={() => setToastMessage(null)} />

@@ -1,8 +1,8 @@
 # Implementation Plan: Thuthiyin Geethangal Web / PWA
 
 **Repository**: `thuthiyin-geethangal-web`  
-**Phase**: Web Phase 0 (Planning & Architectural Specification) -> Web Phase 1 (Data Foundation Readiness)  
-**Status**: Ready for User Review and Approval (No Code Scaffolding Started)
+**Phase**: Phase 1 Accepted | Phase 2 Complete | Phase 2R: Custom Install-App Experience  
+**Status**: Ready for User Review and Approval (Strict Planning-First Gate)
 
 ---
 
@@ -1000,3 +1000,440 @@ Upon explicit approval to proceed with Web Phase 1 (Data Foundation), the follow
 
 #### 6. Renewed Approval Status
 - **Explicit Approval Required**: Because this update clarifies and materially expands the product requirements to strict Android feature/UI parity, asset request protocols, and offline dual-persistence constraints, this revised implementation plan requires renewed user approval before any code scaffolding or package installation begins.
+
+---
+
+## 29. Phase 2R: Stabilization, Data-Safety & Custom Install-App Experience Specification
+
+### 29.1 Dual-Track Scope
+
+Phase 2R comprises two mandatory, inseparable tracks:
+- **Track A: Runtime & Data-Safety Stabilization**:
+  1. Resolution of Next.js chunk/module runtime failures and establishment of a safe build/dev command order.
+  2. Repair of the catalog update engine's atomicity in `executeCatalogSync()` to prevent active catalog purging.
+  3. Update-dialog correctness and graceful offline behavior.
+  4. Real rendered component and UI navigation tests in a DOM environment.
+  5. Console error and unhandled promise rejection audit.
+  6. Responsive overflow audit across small viewports (iPhone SE 320px/375px through tablet).
+  7. Smooth transitions with full `@media (prefers-reduced-motion: reduce)` support.
+- **Track B: Custom Install-App Experience**:
+  1. Centralized discriminated-union modal coordinator (`ModalCoordinator.tsx`).
+  2. Qualified idle automatic install suggestion (no blind timers, no back-to-back prompts).
+  3. Permanent manual `Install App` action in `/info` reflecting dynamic standalone status.
+  4. Comprehensive iOS/iPadOS detection (accounting for desktop-like iPadOS user agents).
+  5. Complete `beforeinstallprompt` event lifecycle for supported non-iOS Chromium browsers.
+  6. PWA Web App Manifest with generated crisp PNG icons (192, 512, 180 apple-touch, and maskable).
+  7. Exact dismissal persistence (`shown`, `Not now`, `Got it`, `Don't remind me`).
+  8. Tamil-first localized instructional copy.
+  9. Honest reporting: manifest & instructions implemented in Phase 2R; full service worker shell offline caching in Phase 3.
+
+---
+
+### 29.2 Correct Web Storage Terminology & Concept Separation
+
+- **Correct Terminology**: All references to catalog storage in the web application refer exclusively to:
+  > *"Downloading and installing the complete lyrics catalog into IndexedDB for offline use."*
+  (The web app does not use SQLite; all Android SQLite references remain confined to legacy reference context).
+- **Four Independent Concepts**:
+  1. `Install App`: Adding the PWA to the device Home Screen for standalone display.
+  2. `Download Songbook for Offline Use`: Downloading the full lyrics catalog from Firebase into IndexedDB.
+  3. `Check for Lyrics Updates`: Comparing Firebase RTDB catalog version against local IndexedDB version.
+  4. `App Update Available`: Service worker application shell updates (deferred to Phase 3).
+
+---
+
+### 29.3 Catalog Atomicity Repair (`executeCatalogSync`)
+
+#### The Identified Flaw
+In the original `executeCatalogSync()` implementation, a failure occurring in a post-activation step (such as `setPreference(KEY_IS_FIRST_VISIT)` or background pruning) jumped into `catch (err)`. The catch block unconditionally checked `if (candidateVersion > 0)` and executed `purgeStagedVersion(candidateVersion)`. This deleted the catalog that was **already committed as active**, leaving `catalog_meta.active` pointing to a missing or corrupted version.
+
+#### The Required Fix
+1. **Explicit Pre/Post-Activation Boundary**:
+   - Maintain an `isActivated = false` tracking flag.
+   - Set `isActivated = true` immediately after `await activateCandidateCatalog(metadata)`.
+2. **Post-Activation Resilience**:
+   - If an error occurs after `isActivated === true` (e.g. non-critical preference write failure or background pruning warning), log a warning but **never purge or roll back the active catalog**. Return `metadata` successfully.
+3. **Pre-Activation Cleanup Only**:
+   - If an error occurs during download, normalization, schema validation, or staging (before `activateCandidateCatalog`), purge the candidate version from `songs` and `sheets`. The active catalog version remains 100% active and untouched.
+4. **Verification of Activation**:
+   - Before completing activation, verify that the new version is readable from IndexedDB (`getCatalogMetadata(candidateVersion)` and `getCategoryCounts()`).
+5. **Preserve Previous Working Catalog**:
+   - Background pruning must keep the immediately preceding working version as a fallback rather than aggressively deleting all prior data.
+6. **Boundary Failure Testing**:
+   - Unit tests must simulate failure at every boundary: network drop, schema failure, quota exceeded during staging, and preference write failure after activation.
+
+---
+
+### 29.4 Safe Dev/Build Server Workflow & Runtime Chunk Repair
+
+#### Problem Analysis
+Running `npm run build` while `next dev` is running concurrently in the background overwrites and empties the `.next/` directory. The active `next dev` server retains in-memory module hashes referencing chunks (e.g., `./161.js`, `./fd9d1056-*.js`) that no longer exist on disk, resulting in missing-chunk runtime errors when browsing.
+
+#### Mandatory Command Sequence
+1. **Inspect and Stop Dev Server**:
+   - Identify the background development task.
+   - Gracefully terminate the process before initiating a production build.
+2. **Clean Stale Build Artifacts**:
+   - Remove only the `.next` directory (`rmdir /s /q .next` on Windows).
+   - Never clear IndexedDB or user preferences during build artifact cleanup.
+3. **Execute Verification Pipeline**:
+   - Run unit/integration tests: `npm run test`.
+   - Run type-check: `npx tsc --noEmit`.
+   - Run lint: `npm run lint`.
+   - Run production build: `npm run build`.
+4. **Restart Clean Development Server**:
+   - Start a fresh `npx next dev -p 3000` only after the build finishes cleanly.
+5. **Strict Rule**:
+   - `next build` and `next dev` must **never** be run concurrently against the same working directory.
+
+---
+
+### 29.5 Centralized Modal and Sheet Coordinator
+
+To eliminate independent boolean states and guarantee that modal dialogs never stack or overlap:
+
+#### State Architecture (`components/providers/ModalCoordinator.tsx`)
+```ts
+export type ActiveOverlay =
+  | { type: 'catalog-recovery'; message: string; onRetry: () => void }
+  | { type: 'initial-catalog-install'; onSuccess: (version: number) => void; onDismiss?: () => void }
+  | { type: 'catalog-update-progress'; progress: string }
+  | { type: 'catalog-update-available'; serverVersion: number; alertMessage?: string; onUpdate: () => void; onDismiss: () => void }
+  | { type: 'install-app'; source: 'automatic' | 'manual'; browserType: BrowserType }
+  | { type: 'backup-restore'; onClose: () => void }
+  | null;
+```
+
+#### Strict Priority Arbitration
+The coordinator manages a single `activeOverlay` state. When an overlay request arrives:
+1. **Priority 1 (Highest)**: `catalog-recovery` (blocks all navigation).
+2. **Priority 2**: `initial-catalog-install` (first-time catalog download).
+3. **Priority 3**: `catalog-update-progress` (syncing new lyrics).
+4. **Priority 4**: `catalog-update-available` (new version prompt).
+5. **Priority 5**: `install-app` (PWA installation instructions).
+6. **Priority 6 (Lowest)**: `backup-restore` / dialog sheets.
+
+If an `install-app` request is triggered while an overlay of Priority 1–4 is active, it is strictly rejected or dropped. Independent boolean dialog states across components are prohibited.
+
+---
+
+### 29.6 Qualified Automatic Install Suggestion Timing
+
+A blind timer (e.g. 3.5 seconds) is strictly insufficient. The automatic install suggestion is presented only when **all** of the following conditions are satisfied:
+1. **Installed Active Catalog**: A verified, usable catalog exists in IndexedDB (`activePointer !== null`).
+2. **No Higher-Priority Overlay**: `activeOverlay === null`.
+3. **Stable Home Route**: The user is currently on `/` (not in a subpage or during navigation).
+4. **Not Running in Standalone Mode**: The app is running in browser mode (`!isStandalone()`).
+5. **Document Visibility**: `document.visibilityState === 'visible'`.
+6. **User Idle on Home**: The user has been on the Home screen for an idle period (at least 4 seconds) without active typing or scrolling.
+7. **Session Suppression**: `sessionStorage.getItem('install_sheet_shown_this_session')` is null.
+8. **Cooldown Compliance**: At least 7 days have elapsed since the last dismissal (`installPromptDismissedAt`).
+9. **Dismissal Limit**: Total dismissals < 2 (`installPromptDismissCount < 2`).
+10. **Not Disabled**: `installPromptNeverAsk !== true`.
+11. **No Back-to-Back Prompts**: On the first visit where the initial catalog was just installed, the install suggestion is **suppressed for that entire session**. It will only be suggested on a subsequent stable return visit.
+
+---
+
+### 29.7 Exact Dismissal & Persistence Semantics
+
+Stored in IndexedDB `preferences` store (isolated from catalog updates):
+- **`shown`**: Recorded in `sessionStorage` (`install_sheet_shown_this_session = 'true'`). Prevents re-prompting during the active browser session.
+- **`Not now` (Dismissal)**:
+  - Increments `installPromptDismissCount` by 1.
+  - Sets `installPromptDismissedAt = Date.now()`.
+  - Triggers the 7-day cooldown.
+  - If `installPromptDismissCount >= 2`, automatic suggestions cease permanently.
+- **`Don't remind me automatically`**:
+  - Sets `installPromptNeverAsk = true`.
+  - Permanently disables automatic suggestions.
+- **`Got it` (Instruction Acknowledged)**:
+  - Closes the bottom sheet cleanly.
+  - Does **not** claim installation has completed.
+  - Sets session suppression without incrementing the dismissal penalty count.
+- **Manual Opening**:
+  - Opening the sheet via the **About** screen (`/info`) never increments `installPromptDismissCount`.
+- **Navigation/Interruption**:
+  - Tab closing or browser backgrounding does not count as a user dismissal.
+- **Manual Action Invariance**:
+  - Automatic suppression never disables the permanent manual button in `/info`.
+
+---
+
+### 29.8 Comprehensive iOS and iPadOS Detection
+
+Detection must account for iPadOS devices reporting desktop Mac user agents:
+```ts
+export type BrowserType = 'ios-safari' | 'ios-other' | 'chromium' | 'generic';
+
+export function detectBrowserEnvironment(): {
+  isIOS: boolean;
+  browserType: BrowserType;
+  isStandalone: boolean;
+} {
+  if (typeof window === 'undefined') {
+    return { isIOS: false, browserType: 'generic', isStandalone: false };
+  }
+
+  const ua = navigator.userAgent;
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true;
+
+  // Differentiate iPadOS (reports Macintosh with touch points) from standard desktop Mac
+  const isIPadOS =
+    navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const isIOS =
+    /iPad|iPhone|iPod/.test(ua) || isIPadOS;
+
+  if (isIOS) {
+    // Detect Chrome (CriOS), Edge (EdgiOS), Firefox (FxiOS) on iOS
+    if (/CriOS|EdgiOS|FxiOS/.test(ua)) {
+      return { isIOS: true, browserType: 'ios-other', isStandalone };
+    }
+    // Safari on iOS/iPadOS
+    if (/Safari/.test(ua) && !/CriOS|EdgiOS|FxiOS/.test(ua)) {
+      return { isIOS: true, browserType: 'ios-safari', isStandalone };
+    }
+    return { isIOS: true, browserType: 'ios-other', isStandalone };
+  }
+
+  // Non-iOS Chromium check (will be augmented by beforeinstallprompt detection)
+  const isChromium = /Chrome|Chromium|Edg/.test(ua) && !/Firefox/.test(ua);
+  if (isChromium) {
+    return { isIOS: false, browserType: 'chromium', isStandalone };
+  }
+
+  return { isIOS: false, browserType: 'generic', isStandalone };
+}
+```
+
+---
+
+### 29.9 Complete `beforeinstallprompt` Lifecycle for Supported Chromium
+
+For non-iOS Chromium browsers:
+1. **Event Capture**:
+   - Listen for `window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)`.
+   - Call `e.preventDefault()` to prevent the generic browser mini-infobar.
+   - Store the event in a React ref / controller state (in-memory only; never persist in IndexedDB or localStorage).
+2. **Branded Trigger**:
+   - The install action button is enabled only after a valid unconsumed event exists.
+3. **User Gesture Execution**:
+   - On user click of "Install App", call `await deferredPrompt.prompt()`.
+4. **Outcome Inspection**:
+   - Await `const { outcome } = await deferredPrompt.userChoice;`.
+   - If `outcome === 'accepted'`, user agreed to install.
+   - If `outcome === 'dismissed'`, user cancelled native prompt.
+   - Clear `deferredPrompt = null;` immediately (an event cannot be reused).
+5. **Installation Verification**:
+   - Listen for `window.addEventListener('appinstalled', handleAppInstalled)`.
+   - Update standalone state and display success feedback.
+6. **Cleanup**:
+   - Remove all window listeners on component unmount.
+7. **TypeScript Definition**:
+   ```ts
+   interface BeforeInstallPromptEvent extends Event {
+     readonly platforms: string[];
+     readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+     prompt(): Promise<void>;
+   }
+   ```
+
+---
+
+### 29.10 Web App Manifest & Actual PNG Icon Generation
+
+#### Manifest Specification (`public/manifest.json`)
+```json
+{
+  "id": "/?source=pwa",
+  "name": "துதியின் கீதங்கள் - Thuthiyin Geethangal",
+  "short_name": "Geethangal",
+  "description": "துதியின் கீதங்கள் பாடல் புத்தகம் - Christian Tamil Hymnbook Application",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#005E9B",
+  "theme_color": "#005E9B",
+  "lang": "ta",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
+```
+
+#### Authentic Icon Asset Generation
+- **Source Material**: High-resolution official application artwork `reference/android/res/drawable/applogo2024.jpg` and `reference/android/res/mipmap-xxxhdpi/ic_launcher.png`.
+- **Generation Rule**: Do not merely rename or declare a JPG as a PNG. Use an automated Node.js or PowerShell script to produce correctly scaled, un-distorted PNGs:
+  - `icon-192.png`: 192×192 32-bit PNG.
+  - `icon-512.png`: 512×512 32-bit PNG.
+  - `apple-touch-icon.png`: 180×180 32-bit PNG.
+  - `icon-maskable-512.png`: 512×512 PNG with the logo placed within the central 80% safe zone (safe padding for round/squircle icon clipping on Android and iOS).
+- **Background Color Choice**: Theme base `#005E9B` matching the authentic splash branding.
+
+---
+
+### 29.11 iOS Bottom Sheet Interaction & Accessibility Details
+
+1. **Backdrop & Dismissal**:
+   - Tapping the frosted backdrop closes the sheet cleanly.
+   - Escape key dismisses on desktop.
+2. **Scroll Locking**:
+   - When the sheet opens, set `document.body.style.overflow = 'hidden'`. Restore original overflow on unmount/close.
+3. **Viewport & Overflow**:
+   - Content max height: `max-height: 85vh; overflow-y: auto; -webkit-overflow-scrolling: touch;`.
+   - Small screens (iPhone SE 320px/375px): padding and text sizes scale gracefully without horizontal scroll.
+4. **Drag Indicator**:
+   - Avoid a purely misleading drag handle if touch swipe-to-dismiss is not implemented. Include an accessible header with an explicit close button `✕` and clear action buttons (`Got it`, `Not now`).
+5. **Accessibility**:
+   - Sheet container has `role="dialog"`, `aria-modal="true"`, and `aria-labelledby="install-sheet-title"`.
+   - Focus enters the first interactive element upon opening.
+   - Keyboard `Tab` navigation is trapped within the sheet.
+   - Focus is restored to the triggering element upon closing.
+   - Background content is marked `inert` or `aria-hidden="true"` while open.
+6. **Reduced Motion**:
+   - `@media (prefers-reduced-motion: reduce)` disables slide transitions and uses instant opacity fade.
+
+---
+
+### 29.12 Localized Language Experience (Tamil-First)
+
+The app is primarily a Tamil songbook. All user-facing strings are defined in typed constants (`lib/constants/strings.ts`):
+
+```ts
+export const INSTALL_STRINGS = {
+  sheetTitle: 'செயலியை நிறுவுக',
+  sheetSubtitle: 'துதியின் கீதங்கள் செயலியை உங்கள் முகப்புத் திரையில் (Home Screen) நிறுவி முழுத் திரை அனுபவத்துடன் எளிதாகப் பயன்படுத்துங்கள்.',
+  
+  // iOS Safari steps
+  safariStep1Title: 'பகிர் பொத்தானைத் தட்டவும்',
+  safariStep1Desc: 'Safari உலாவியின் கீழே (அல்லது iPad-ல் மேலே) உள்ள பகிர் (Share) ஐகானைத் தட்டவும்.',
+  safariStep2Title: '"Add to Home Screen" தேர்ந்தெடுக்கவும்',
+  safariStep2Desc: 'தோன்றும் மெனுவை மேல்நோக்கி உருட்டி "Add to Home Screen" என்பதைத் தேர்ந்தெடுக்கவும்.',
+  safariStep3Title: '"Add" என்பதைத் தட்டவும்',
+  safariStep3Desc: 'மேல் வலது மூலையில் உள்ள "Add" என்பதைத் தட்டவும்.',
+
+  // iOS Chrome / Edge steps
+  otherIosStep1Title: 'உலாவியின் பகிர் அல்லது மெனு பொத்தான்',
+  otherIosStep1Desc: 'உலாவியின் மெனு (...) அல்லது பகிர் பொத்தானைத் தட்டவும்.',
+  otherIosStep2Title: '"Add to Home Screen" தேர்ந்தெடுக்கவும்',
+  otherIosStep2Desc: 'மெனுவிலிருந்து "Add to Home Screen" என்பதைத் தேர்ந்தெடுக்கவும்.',
+
+  // Actions
+  actionGotIt: 'புரிந்தது',
+  actionNotNow: 'இப்போது வேண்டாம்',
+  actionNeverAsk: 'தானாகக் கேட்காதே',
+  actionInstall: 'செயலியை நிறுவுக',
+
+  // Status badges
+  statusInstalled: 'முகப்புத் திரையில் நிறுவப்பட்டுள்ளது ✓',
+  statusInstalledDesc: 'செயலி முழுத் திரை (Standalone) முறையில் இயங்குகிறது.',
+  manualButtonLabel: 'செயலியை முகப்புத் திரையில் நிறுவ (Install App)',
+} as const;
+```
+
+---
+
+### 29.13 Real Component Test Infrastructure
+
+To honestly test focus trapping, accessible dialog semantics, and user interactions, real component test tooling is required:
+- **Dependencies**: `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, and `jsdom`.
+- **Vitest Configuration**: Update `vitest.config.ts` to support JSDOM environment for component tests.
+
+#### Automated Test Matrix
+1. **Catalog Atomicity (`tests/unit/catalog-atomicity.test.ts`)**:
+   - Verify `executeCatalogSync` aborts and purges on schema validation failure.
+   - Verify `executeCatalogSync` aborts and purges on IndexedDB staging failure.
+   - Verify `executeCatalogSync` commits `catalog_meta.activeVersion`.
+   - **Crucial**: Simulate `setPreference` failure occurring after activation; verify that active catalog remains active and is **never purged**.
+   - Verify previous working catalog is retained as fallback after activation.
+2. **Modal Coordinator (`tests/unit/modal-coordinator.test.ts`)**:
+   - Verify single active overlay state.
+   - Verify priority arbitration: `initial-catalog-install` rejects simultaneous `install-app`.
+   - Verify `catalog-update-available` rejects simultaneous `install-app`.
+3. **PWA Install Detection & Eligibility (`tests/unit/pwa-install.test.ts`)**:
+   - Verify iPadOS with `MacIntel` + `maxTouchPoints > 1` is classified as iOS.
+   - Verify `isStandalone` detects `display-mode: standalone` and `navigator.standalone`.
+   - Verify idle qualification logic: rejects when catalog is missing, when in standalone mode, or when higher priority overlay is active.
+   - Verify session suppression via `sessionStorage`.
+   - Verify 7-day cooldown calculation.
+   - Verify 2nd dismissal disables automatic suggestions.
+   - Verify "Don't ask automatically" disables automatic suggestions.
+   - Verify manual action in `/info` remains available after auto-prompt suppression.
+4. **Rendered Component & Accessibility (`tests/component/InstallSheet.test.tsx`)**:
+   - Render `InstallSheet` in JSDOM.
+   - Verify `role="dialog"` and `aria-labelledby`.
+   - Verify focus enters sheet upon mount.
+   - Verify keyboard `Tab` cycles focus strictly within sheet buttons.
+   - Verify `Escape` key fires dismiss callback.
+   - Verify focus returns to trigger element after close.
+   - Verify reduced-motion CSS class applied when `prefers-reduced-motion: reduce`.
+
+---
+
+### 29.14 Secure Context Physical iPhone Verification
+
+- **Secure Context Requirement**:
+  - Plain LAN HTTP (`http://<LAN-IP>:3000`) is permitted only for initial visual styling review.
+  - Complete verification of PWA Home Screen installation, standalone mode, Screen Wake Lock API, and Service Worker behavior **strictly requires a secure HTTPS context**.
+  - Local HTTPS testing will use local-network HTTPS (e.g. Next.js experimental HTTPS or a local reverse proxy on LAN IP).
+  - No public tunnel or deployment will be performed without explicit prior authorization.
+- **Physical iPhone Verification Sequence**:
+  1. Open local HTTPS URL on iPhone Safari.
+  2. Complete initial catalog synchronization.
+  3. Confirm the install sheet does **not** appear back-to-back immediately after initial sync.
+  4. Reload the page and browse naturally: confirm the install sheet slides up after an idle period.
+  5. Tap **இப்போது வேண்டாம் (Not now)**: confirm smooth dismissal.
+  6. Reload: confirm session suppression prevents immediate re-prompting.
+  7. Open **About this App** (`/info`): confirm the permanent **Install App** button is present.
+  8. Tap **Install App**: confirm the sheet opens on demand.
+  9. Tap Safari **Share** -> **Add to Home Screen** -> **Add**.
+  10. Launch from Home Screen: confirm standalone display mode without Safari address bar.
+  11. In standalone mode, navigate to `/info`: confirm button displays `"முகப்புத் திரையில் நிறுவப்பட்டுள்ளது ✓"`.
+
+---
+
+### 29.15 Completion Criteria for Phase 2R
+
+Phase 2R will be accepted only when:
+- [ ] No missing-chunk runtime errors (`./161.js`) occur.
+- [ ] Safe dev/build server order is verified and operational.
+- [ ] `executeCatalogSync()` atomicity fix passes boundary failure tests.
+- [ ] Centralized `ModalCoordinator` arbitrates all dialogs with zero stacking.
+- [ ] Install sheet never shows before or over catalog dialogs.
+- [ ] Auto-prompt uses qualified idle timing (no blind timers, no back-to-back prompts).
+- [ ] Standalone mode dynamically suppresses install suggestions.
+- [ ] Permanent manual install action is accessible in `/info`.
+- [ ] Web App Manifest and generated crisp PNG icons validate.
+- [ ] Exact dismissal persistence (`shown`, `Not now`, `Got it`, `Never ask`) functions correctly.
+- [ ] Localized Tamil-first copy displays cleanly without overflow.
+- [ ] Real rendered component tests verify focus trapping, accessible dialog semantics, and Escape dismissal.
+- [ ] All unit, integration, and component tests pass cleanly.
+- [ ] `npx tsc --noEmit` returns 0 errors.
+- [ ] `npm run lint` returns 0 warnings and 0 errors.
+- [ ] `npm run build` succeeds cleanly.
+- [ ] No deployment, no Vercel connection, no production Firebase modification, and no Git mutations occur.

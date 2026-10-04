@@ -5,6 +5,8 @@ import {
   activateCandidateCatalog,
   purgeStagedVersion,
   pruneOldCatalogVersions,
+  getCatalogMetadata,
+  getCategoryCounts,
 } from './storage';
 import { Song, SongSheet, CatalogMetadata, RawFirebaseRootCatalog } from './types';
 import { normalizeSongId } from '@/lib/utils/song-number';
@@ -158,6 +160,7 @@ export async function executeCatalogSync(
   };
 
   let candidateVersion = 0;
+  let isActivated = false;
 
   try {
     // 1. Download
@@ -180,11 +183,25 @@ export async function executeCatalogSync(
     // 4. Atomic Commit
     updateProgress({ status: 'activating', message: 'Activating new lyrics catalog…', version: candidateVersion });
     await activateCandidateCatalog(metadata);
+    isActivated = true;
 
-    // 5. Mark first visit complete in preferences
-    await setPreference(APP_CONSTANTS.KEY_IS_FIRST_VISIT, true);
+    // 5. Post-activation Readability Verification
+    const verifiedMeta = await getCatalogMetadata(candidateVersion);
+    const categoryCounts = await getCategoryCounts();
+    if (!verifiedMeta || Object.keys(categoryCounts).length === 0) {
+      throw new Error(
+        `Catalog integrity check failed after activation for version ${candidateVersion}: metadata or categories missing.`
+      );
+    }
 
-    // 6. Asynchronously prune older versions in background
+    // 6. Mark first visit complete in preferences (fail-safe: logged if fails, does not abort catalog)
+    try {
+      await setPreference(APP_CONSTANTS.KEY_IS_FIRST_VISIT, true);
+    } catch (prefErr) {
+      console.warn('Failed to update first visit preference after catalog activation:', prefErr);
+    }
+
+    // 7. Asynchronously prune older versions in background (preserving immediate predecessor)
     pruneOldCatalogVersions(candidateVersion).catch((err) => {
       console.warn('Background pruning of old versions had warning:', err);
     });
@@ -194,12 +211,12 @@ export async function executeCatalogSync(
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
 
-    // If candidate version was staged, attempt cleanup
-    if (candidateVersion > 0) {
+    // Critical: Only purge staged candidate if activation has NOT occurred
+    if (candidateVersion > 0 && !isActivated) {
       try {
         await purgeStagedVersion(candidateVersion);
-      } catch {
-        // Ignored
+      } catch (purgeErr) {
+        console.warn(`Failed to purge uncommitted staging version ${candidateVersion}:`, purgeErr);
       }
     }
 

@@ -90,9 +90,34 @@ export const APP_CONSTANTS = {
   KEY_IS_FIRST_VISIT: 'isFirstVisit',
   KEY_TEXT_SIZE: 'TEXT_SIZE',
 
+  KEY_INSTALL_PROMPT_LAST_DISMISSED: 'install_prompt_last_dismissed',
+  KEY_INSTALL_PROMPT_DISMISS_COUNT: 'install_prompt_dismiss_count',
+  KEY_INSTALL_PROMPT_NEVER_ASK: 'install_prompt_never_ask',
+
   DEFAULT_MAX_TAM: 650,
   DEFAULT_MAX_MAL: 850,
   TEXT_SIZE_MIN_SP: 12,
   TEXT_SIZE_MAX_SP: 38,
   TEXT_SIZE_STEP_SP: 2,
 } as const;
+
+export const INSTALL_STRINGS = {
+  sheetTitle: 'செயலியை நிறுவுங்கள் (Install App)',
+  sheetSubtitle: 'முழுமையான ஆஃப்லைன் பயன்பாட்டிற்கு முகப்புத் திரையில் சேர்க்கவும்.',
+  safariStep1: 'கீழே உள்ள பகிர் பொத்தானைத் தட்டவும் (Tap the Share button below).',
+  safariStep2: 'பட்டியலில் "Add to Home Screen" என்பதைத் தேர்ந்தெடுக்கவும்.',
+  safariStep3: 'மேல் வலது மூலையில் உள்ள "Add" என்பதைத் தட்டவும்.',
+  chromeIosStep1: 'மேல் வலதுபுறத்தில் உள்ள பகிர் பொத்தானைத் தட்டவும் (Tap Share button).',
+  chromeIosStep2: '"Add to Home Screen" என்பதைத் தட்டவும்.',
+  chromiumStep1: 'நிறுவு பொத்தானைத் தட்டி உறுதிப்படுத்தவும் (Tap Install to confirm).',
+  genericStep1: 'உங்கள் உலாவியின் மெனுவில் (Menu) "Add to Home screen" என்பதைத் தேர்ந்தெடுக்கவும்.',
+  buttonInstallNow: 'செயலியை நிறுவு (Install App)',
+  buttonDone: 'முடிந்தது (Done)',
+  buttonLater: 'பின்னர் நினைவூட்டு (Remind Later)',
+  buttonNever: 'மீண்டும் கேட்காதே (Don’t Ask Again)',
+  installedStatus: 'செயலி முகப்புத் திரையில் நிறுவப்பட்டுள்ளது ✓',
+  installManualAction: 'செயலியை நிறுவு (Install App)',
+  installManualDesc: 'iPhone / Android முகப்புத் திரையில் நிறுவவும்',
+  offlineReadyNotice: 'நிறுவிய பின் இணையம் இல்லாமலும் பாடல் புத்தகத்தை வாசிக்கலாம்.',
+} as const;
+
