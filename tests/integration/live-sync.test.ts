@@ -25,7 +25,10 @@ describe('Live Firebase RTDB Integration (Read-Only Verification)', () => {
     const reader = new RestRtdbReader('https://thuthiyin-geethangal-2-default-rtdb.firebaseio.com');
     
     // Execute live sync into in-memory IndexedDB
-    const meta = await executeCatalogSync(reader);
+    const result = await executeCatalogSync(reader);
+    expect(result.success).toBe(true);
+    expect(result.metadata).toBeDefined();
+    const meta = result.metadata!;
     expect(meta.version).toBeGreaterThan(0);
     expect(meta.songCount).toBeGreaterThan(100); // Production has hundreds of songs
 

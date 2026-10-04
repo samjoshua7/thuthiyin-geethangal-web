@@ -35,11 +35,15 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
     setProgress('Updating lyrics catalog…');
 
     try {
-      const activePointer = await executeCatalogSync(undefined, (p: SyncProgressUpdate) => {
+      const result = await executeCatalogSync(undefined, (p: SyncProgressUpdate) => {
         if (p.message) setProgress(p.message);
       });
       setLoading(false);
-      onSuccess(activePointer.version);
+      if (!result.success || !result.metadata) {
+        setError(result.error || 'Update failed. Previous catalog preserved.');
+        return;
+      }
+      onSuccess(result.metadata.version);
     } catch (err: unknown) {
       setLoading(false);
       const msg = err instanceof Error ? err.message : String(err);

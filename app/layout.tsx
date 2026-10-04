@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { ModalCoordinatorProvider } from '@/components/providers/ModalCoordinator';
+import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar';
 
 export const metadata: Metadata = {
   title: 'Thuthiyin Geethangal',
@@ -46,6 +47,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <ModalCoordinatorProvider>
+            <ServiceWorkerRegistrar />
             <div className="app-viewport">
               {children}
             </div>

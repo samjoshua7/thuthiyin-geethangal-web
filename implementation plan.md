@@ -1437,3 +1437,6 @@ Phase 2R will be accepted only when:
 - [ ] `npm run lint` returns 0 warnings and 0 errors.
 - [ ] `npm run build` succeeds cleanly.
 - [ ] No deployment, no Vercel connection, no production Firebase modification, and no Git mutations occur.
+# Phase 3 / v1 Release Candidate — Approved and In Progress
+
+The user explicitly approved a single focused final-polishing implementation pass. Scope: application-shell service worker and offline fallback, catalog-pointer recovery, production diagnostic isolation, portable local tooling, release hygiene, automated checks, and local browser verification. Deployment, Firebase mutation, and Git mutation remain prohibited.

@@ -12,7 +12,7 @@ import { SettingsIcon } from '@/components/icons/SettingsIcon';
 import { Toast } from '@/components/ui/Toast';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { useModalCoordinator } from '@/components/providers/ModalCoordinator';
-import { getActivePointer } from '@/lib/catalog/storage';
+import { ensureActiveCatalogIntegrity, getActivePointer } from '@/lib/catalog/storage';
 import { checkForCatalogUpdates } from '@/lib/catalog/sync-machine';
 import { ActiveCatalogPointer } from '@/lib/catalog/types';
 import { shouldShowAutoPrompt, recordInstallShownSession, IDLE_DELAY_MS } from '@/lib/pwa/install-manager';
@@ -35,7 +35,7 @@ export default function HomePage() {
 
     async function initCatalog() {
       try {
-        const pointer = await getActivePointer();
+        const pointer = await ensureActiveCatalogIntegrity();
         if (!mounted) return;
 
         setActivePointer(pointer);
@@ -75,6 +75,11 @@ export default function HomePage() {
       } catch (err) {
         console.error('Failed to inspect catalog on home mount:', err);
         setHasCheckedInitialCatalog(true);
+        requestOverlay({
+          type: 'catalog-recovery',
+          message: 'The installed songbook could not be opened. Retry recovery or reconnect to install it again.',
+          onRetry: () => window.location.reload(),
+        });
       }
     }
 

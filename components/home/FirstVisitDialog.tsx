@@ -31,11 +31,15 @@ export const FirstVisitDialog: React.FC<FirstVisitDialogProps> = ({
     setProgress('Connecting to server…');
 
     try {
-      const activePointer = await executeCatalogSync(undefined, (p: SyncProgressUpdate) => {
+      const result = await executeCatalogSync(undefined, (p: SyncProgressUpdate) => {
         if (p.message) setProgress(p.message);
       });
       setLoading(false);
-      onSuccess(activePointer.version);
+      if (!result.success || !result.metadata) {
+        setError(result.error || 'Setup failed. Please try again.');
+        return;
+      }
+      onSuccess(result.metadata.version);
     } catch (err: unknown) {
       setLoading(false);
       const msg = err instanceof Error ? err.message : String(err);

@@ -48,9 +48,10 @@ echo ==============================================================
 echo   Starting local dev server at:
 echo   - Local:    http://localhost:3000
 echo.
-echo   For iPhone/iPad physical device testing:
+echo   For preliminary iPhone/iPad visual testing only:
 echo   - Ensure your device is on the same Wi-Fi network.
 echo   - Open Safari and navigate to: http://^<YOUR-PC-IP^>:3000
+echo   - Full PWA install/offline testing requires an approved HTTPS URL.
 echo.
 echo   Press Ctrl+C to stop the server.
 echo ==============================================================

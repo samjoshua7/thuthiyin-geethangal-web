@@ -80,12 +80,70 @@ export async function getActivePointer(): Promise<ActiveCatalogPointer | null> {
 }
 
 /**
+ * Directly sets the active catalog pointer to a known version.
+ * Used by the recovery path to restore a previous valid version.
+ * Never purges songs, sheets, favorites, or preferences.
+ */
+export async function setActivePointer(version: number, meta: CatalogMetadata): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction(['catalog_meta'], 'readwrite');
+  const pointer: ActiveCatalogPointer = {
+    key: 'active',
+    version,
+    installedAt: meta.installedAt,
+    songCount: meta.songCount,
+    sheetCount: meta.sheetCount,
+  };
+  await tx.objectStore('catalog_meta').put(pointer);
+  await tx.done;
+}
+
+/**
+ * Returns all known catalog version numbers from catalog_versions.
+ */
+export async function getAllCatalogVersions(): Promise<number[]> {
+  const db = await getDb();
+  const keys = await db.getAllKeys('catalog_versions');
+  return (keys as number[]).filter((k) => typeof k === 'number').sort((a, b) => b - a);
+}
+
+/**
  * Retrieves metadata for a specific catalog version.
  */
 export async function getCatalogMetadata(version: number): Promise<CatalogMetadata | null> {
   const db = await getDb();
   const meta = await db.get('catalog_versions', version);
   return meta || null;
+}
+
+/** Verifies that a stored catalog version is complete and readable. */
+export async function validateCatalogVersion(version: number): Promise<boolean> {
+  const db = await getDb();
+  const metadata = await db.get('catalog_versions', version);
+  if (!metadata || metadata.songCount < 1) return false;
+
+  const tx = db.transaction(['songs', 'sheets'], 'readonly');
+  const songCount = await tx.objectStore('songs').index('version_idx').count(version);
+  const sheetCount = await tx.objectStore('sheets').index('version_idx').count(version);
+  await tx.done;
+  return songCount === metadata.songCount && sheetCount === metadata.sheetCount;
+}
+
+/** Restores the newest validated predecessor when the active pointer is corrupt. */
+export async function ensureActiveCatalogIntegrity(): Promise<ActiveCatalogPointer | null> {
+  const active = await getActivePointer();
+  if (!active) return null;
+  if (await validateCatalogVersion(active.version)) return active;
+
+  const versions = await getAllCatalogVersions();
+  for (const version of versions) {
+    if (version === active.version || !(await validateCatalogVersion(version))) continue;
+    const metadata = await getCatalogMetadata(version);
+    if (!metadata) continue;
+    await setActivePointer(version, metadata);
+    return getActivePointer();
+  }
+  throw new Error('No validated local song catalog is available for recovery.');
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   pruneOldCatalogVersions,
   getSongById,
   getCatalogMetadata,
+  ensureActiveCatalogIntegrity,
 } from '@/lib/catalog/storage';
 import { executeCatalogSync } from '@/lib/catalog/sync-machine';
 import { IRtdbReader } from '@/lib/firebase/rtdb-reader';
@@ -64,7 +65,9 @@ describe('Catalog Atomicity & Recovery Invariants', () => {
       fetchFullCatalog: vi.fn().mockRejectedValue(new Error('Network drop mid-transfer')),
     };
 
-    await expect(executeCatalogSync(failingReader)).rejects.toThrow('Network drop mid-transfer');
+    const failedResult = await executeCatalogSync(failingReader);
+    expect(failedResult.success).toBe(false);
+    expect(failedResult.error).toContain('Network drop mid-transfer');
 
     // Existing active catalog v10 must remain untouched and active
     const activeAfter = await getActivePointer();
@@ -96,8 +99,9 @@ describe('Catalog Atomicity & Recovery Invariants', () => {
       fetchFullCatalog: vi.fn().mockResolvedValue(validRaw),
     };
 
-    const metadata = await executeCatalogSync(mockReader);
-    expect(metadata.version).toBe(20);
+    const result = await executeCatalogSync(mockReader);
+    expect(result.success).toBe(true);
+    expect(result.metadata?.version).toBe(20);
 
     const active = await getActivePointer();
     expect(active?.version).toBe(20);
@@ -131,5 +135,17 @@ describe('Catalog Atomicity & Recovery Invariants', () => {
     // v1 was pruned
     const v1Meta = await getCatalogMetadata(1);
     expect(v1Meta).toBeNull();
+  });
+
+  it('restores the last validated catalog when the active pointer is corrupt', async () => {
+    await stageCandidateCatalog(10, sampleSongsV1, []);
+    await activateCandidateCatalog(metaV1);
+
+    await stageCandidateCatalog(20, [{ ...sampleSongsV1[0], id: '020' }], []);
+    await activateCandidateCatalog({ ...metaV1, version: 20, songCount: 2 });
+
+    const recovered = await ensureActiveCatalogIntegrity();
+    expect(recovered?.version).toBe(10);
+    expect((await getSongById('001'))?.title).toBe('பாடல் 1');
   });
 });
