@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SyncIcon } from '@/components/icons/SyncIcon';
+import { InstallAppIcon } from '@/components/icons/InstallAppIcon';
 import { PlayIcon } from '@/components/icons/PlayIcon';
 import { ChatIcon } from '@/components/icons/ChatIcon';
 import { InfoIcon } from '@/components/icons/InfoIcon';
@@ -15,7 +16,7 @@ import { useModalCoordinator } from '@/components/providers/ModalCoordinator';
 import { ensureActiveCatalogIntegrity, getActivePointer } from '@/lib/catalog/storage';
 import { checkForCatalogUpdates } from '@/lib/catalog/sync-machine';
 import { ActiveCatalogPointer } from '@/lib/catalog/types';
-import { shouldShowAutoPrompt, recordInstallShownSession, IDLE_DELAY_MS } from '@/lib/pwa/install-manager';
+import { shouldShowAutoPrompt, recordInstallShownSession, IDLE_DELAY_MS, isStandalone } from '@/lib/pwa/install-manager';
 
 export default function HomePage() {
   const router = useRouter();
@@ -25,9 +26,45 @@ export default function HomePage() {
   const [activePointer, setActivePointer] = useState<ActiveCatalogPointer | null>(null);
   const [hasCheckedInitialCatalog, setHasCheckedInitialCatalog] = useState(false);
 
-  // Update check and status
   const [statusColor, setStatusColor] = useState<string>('#8F8F8F');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [standalone, setStandalone] = useState(false);
+
+  // Monitor standalone PWA display mode to hide install action when installed
+  useEffect(() => {
+    setStandalone(isStandalone());
+
+    const handleAppInstalled = () => {
+      setStandalone(true);
+    };
+
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    let mql: MediaQueryList | null = null;
+    const handleMqlChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setStandalone(true);
+    };
+
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      mql = window.matchMedia('(display-mode: standalone)');
+      if (mql.addEventListener) {
+        mql.addEventListener('change', handleMqlChange);
+      } else if ('addListener' in mql) {
+        (mql as unknown as { addListener: (cb: (e: MediaQueryListEvent) => void) => void }).addListener(handleMqlChange);
+      }
+    }
+
+    return () => {
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      if (mql) {
+        if (mql.removeEventListener) {
+          mql.removeEventListener('change', handleMqlChange);
+        } else if ('removeListener' in mql) {
+          (mql as unknown as { removeListener: (cb: (e: MediaQueryListEvent) => void) => void }).removeListener(handleMqlChange);
+        }
+      }
+    };
+  }, []);
 
   // Check installed catalog on mount
   useEffect(() => {
@@ -164,6 +201,13 @@ export default function HomePage() {
     getActivePointer().then(setActivePointer);
   };
 
+  const handleOpenInstallSheet = () => {
+    requestOverlay({
+      type: 'install-app',
+      source: 'manual',
+    });
+  };
+
   const bgImage = preferences.darkMode ? '/images/app_bg_dark.png' : '/images/app_bg.png';
   const titleImage = preferences.darkMode ? '/images/app_title_dark.png' : '/images/app_title.png';
 
@@ -207,16 +251,44 @@ export default function HomePage() {
         />
       </div>
 
-      {/* Top Bar: Status / Sync button */}
+      {/* Top Bar: Action buttons (Install App + Status/Sync) */}
       <div
         style={{
           position: 'relative',
           zIndex: 10,
           display: 'flex',
           justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: 10,
           width: '100%',
         }}
       >
+        {/* Install / Download App button (auto-hidden when installed in standalone mode) */}
+        {!standalone && (
+          <button
+            onClick={handleOpenInstallSheet}
+            title="Install App on Device"
+            aria-label="Install App on Device"
+            className="ios-pressable"
+            style={{
+              width: 44,
+              height: 40,
+              backgroundColor: 'var(--color-primary, #005E9B)',
+              borderRadius: 10,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.18)',
+              border: 'none',
+              cursor: 'pointer',
+              transition: 'background-color 0.25s ease, transform 0.15s ease',
+            }}
+          >
+            <InstallAppIcon size={22} color="#FFFFFF" />
+          </button>
+        )}
+
         <button
           onClick={handleStatusClick}
           title="Catalog Status & Update Check"
@@ -232,6 +304,8 @@ export default function HomePage() {
             justifyContent: 'center',
             color: '#FFFFFF',
             boxShadow: '0 2px 6px rgba(0, 0, 0, 0.18)',
+            border: 'none',
+            cursor: 'pointer',
             transition: 'background-color 0.25s ease, transform 0.15s ease',
           }}
         >

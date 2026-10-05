@@ -55,7 +55,8 @@ export function detectBrowserEnvironment(
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
 
-  const isStandaloneMedia = window.matchMedia('(display-mode: standalone)').matches;
+  const isStandaloneMedia =
+    typeof window.matchMedia === 'function' ? window.matchMedia('(display-mode: standalone)').matches : false;
   const isStandaloneNav = (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 
   return isStandaloneMedia || isStandaloneNav;

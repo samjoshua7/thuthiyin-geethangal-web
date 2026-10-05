@@ -218,4 +218,35 @@ describe('PWA Install Manager & Environment Detection', () => {
       cleanup();
     });
   });
+
+  describe('isStandalone() display-mode detection', () => {
+    it('detects browser mode when not standalone', () => {
+      expect(isStandalone()).toBe(false);
+    });
+
+    it('detects standalone via window.matchMedia', () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = vi.fn().mockImplementation((query) => ({
+        matches: query === '(display-mode: standalone)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+
+      expect(isStandalone()).toBe(true);
+      window.matchMedia = originalMatchMedia;
+    });
+
+    it('detects standalone via iOS navigator.standalone', () => {
+      const nav = window.navigator as any;
+      Object.defineProperty(nav, 'standalone', { value: true, configurable: true });
+      expect(isStandalone()).toBe(true);
+      Object.defineProperty(nav, 'standalone', { value: false, configurable: true });
+    });
+  });
 });
+

@@ -1437,6 +1437,63 @@ Phase 2R will be accepted only when:
 - [ ] `npm run lint` returns 0 warnings and 0 errors.
 - [ ] `npm run build` succeeds cleanly.
 - [ ] No deployment, no Vercel connection, no production Firebase modification, and no Git mutations occur.
-# Phase 3 / v1 Release Candidate — Approved and In Progress
+# Phase 3 / v1 Release Candidate — Complete
+The application-shell service worker, catalog-pointer recovery, production diagnostic isolation, portable local tooling, release hygiene, automated checks, and local browser verification have been implemented.
 
-The user explicitly approved a single focused final-polishing implementation pass. Scope: application-shell service worker and offline fallback, catalog-pointer recovery, production diagnostic isolation, portable local tooling, release hygiene, automated checks, and local browser verification. Deployment, Firebase mutation, and Git mutation remain prohibited.
+---
+
+# Phase 4: Offline Caching & App-Shell Architecture Fix — Complete
+
+## 1. Problem Description & Root Causes
+- **Symptom**: In offline mode, clicking any navigation button (Search, Contents, Favorites, Songs, Sheets, Settings, Info) updated the browser URL bar, but the page content repeatedly fell back to rendering the Home Page (`/`). Additionally, local background/button images failed with `ERR_FAILED` on `/_next/image` requests.
+- **Root Cause 1 (RSC Bypassing SW)**: Next.js 14 client navigations issue `fetch()` for React Server Component payloads with `?_rsc=...` query parameters and `RSC: 1` headers. These requests were not intercepted by `sw.js` and failed offline with `ERR_NAME_NOT_RESOLVED`.
+- **Root Cause 2 (Flawed Fallback in `networkFirst`)**: When Next.js fell back to browser navigation, `sw.js` searched only `PAGE_CACHE` (which is empty on initial install), ignored `SHELL_CACHE`, and fell through to `(await caches.match('/'))`, causing every route to serve the Home Page HTML.
+- **Root Cause 3 (Serverless Image Optimizer in Offline Mode)**: Next.js Image component rewrites local images to `/_next/image?url=...` which requires an online serverless function. Offline fetch failed, and `imageStrategy` returned `Response.error()`.
+- **Root Cause 4 (Dynamic Routes Lack Offline Shell)**: `/songs/[id]` and `/sheets/[id]` were built as server-rendered dynamic routes (`ƒ`). When offline, tapping a song or sheet had no static HTML/RSC shell to mount the client component.
+
+## 2. Implemented Fixes
+1. **Next.js Config (`next.config.mjs`)**:
+   - Set `images: { unoptimized: true }` so local UI assets render directly as `<img src="/images/...">` and are served from `SHELL_CACHE` without serverless optimizer dependency.
+2. **Dynamic Route Static Shells**:
+   - Export `generateStaticParams()` returning `[{ id: '_shell_' }]` and `dynamicParams = true` in Server Component wrappers `app/songs/[id]/page.tsx` and `app/sheets/[id]/page.tsx`.
+   - Created co-located client components `LyricsReaderClient.tsx` and `SheetDetailClient.tsx` with dual-mode ID resolution: `id || params?.id || window.location.pathname.split('/').pop()`.
+   - Build generates static prerendered HTML and RSC payloads: `● /songs/[id] (└ /songs/_shell_)` and `● /sheets/[id] (└ /sheets/_shell_)`.
+3. **Service Worker Overhaul (`public/sw.js`)**:
+   - Bumped to `VERSION = 'tg-shell-v2'`, activating new clean caches and deleting obsolete caches.
+   - Precache both HTML and RSC payloads (`headers: { RSC: '1' }`) for all routes: `/`, `/contents`, `/songs`, `/songs?all=1`, `/search`, `/favorites`, `/sheets`, `/settings`, `/info`, `/songs/_shell_`, `/sheets/_shell_`, `/offline.html`.
+   - Implemented `rscStrategy()`: intercepts RSC requests (`?_rsc` or `RSC: 1`), checks `RSC_CACHE`, falls back to `/songs/_shell_` or `/sheets/_shell_` or `/songs` RSC payloads when offline.
+   - Fixed `networkFirst()`: searches all caches (`caches.match(request)`), routes `/songs/*` to `/songs/_shell_` and `/sheets/*` to `/sheets/_shell_`, falling back to `/offline.html` only on true cache miss (never falling back to `/`).
+   - Fixed `imageStrategy()`: resolves `/_next/image?url=...` to underlying source image, checks all caches, and returns a transparent 1x1 SVG with 200 OK on offline miss (no `Response.error()`).
+4. **Verification**:
+   - `npx tsc --noEmit` passed with 0 errors.
+   - `npm run lint` passed with 0 warnings/errors.
+   ---
+
+# Phase 5: Home Page Top Bar Download/Install App Button — Complete
+
+## 1. Requirement & User Intent
+- Add an explicit **"Download App / Install App"** button in the top action bar of the Home Page (`app/page.tsx`), placed alongside the existing Catalog Status / Sync button (`status_btn`).
+- The button dynamically checks standalone / installed status:
+  - When running in browser mode (Safari, Chrome, Edge, Firefox), the button is visible.
+  - When running in installed PWA standalone mode (`display-mode: standalone` or iOS `navigator.standalone`), the button is **completely hidden**.
+  - Listens to `appinstalled` and display-mode media query changes to hide reactively upon installation.
+- Tapping the button activates the centralized `ModalCoordinator` install experience (`requestOverlay({ type: 'install-app', source: 'manual' })`), preserving strict non-intrusive iOS Safari guidelines and Chromium native prompt flows.
+
+## 2. Implemented Changes
+1. **Icon (`components/icons/InstallAppIcon.tsx`)**:
+   - Clean SVG glyph representing download/install to device.
+2. **Top Action Bar Integration (`app/page.tsx`)**:
+   - Placed in top bar flex container (`display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10`).
+   - Styled with dimensions 44x40px, 10px rounded corners, `#005E9B` background, subtle elevation shadow, and iOS-pressable scale feedback matching the adjacent `status_btn`.
+   - Conditional rendering based on `!standalone`.
+3. **Reactive Standalone Detection (`lib/pwa/install-manager.ts` & `app/page.tsx`)**:
+   - Guarded `window.matchMedia` in `isStandalone()` for SSR and varied browser compatibility.
+   - Initialized `standalone` state on mount, listening to both `appinstalled` window event and `window.matchMedia('(display-mode: standalone)')` change event.
+4. **Verification**:
+   - `npx tsc --noEmit` passed with 0 errors.
+   - `npm run lint` passed with 0 warnings/errors.
+   - `npm run test` passed with 87/87 tests passing across 11 test suites.
+   - `npm run build` succeeded cleanly with 14/14 static pages generated.
+
+
+
