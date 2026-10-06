@@ -1495,5 +1495,63 @@ The application-shell service worker, catalog-pointer recovery, production diagn
    - `npm run test` passed with 87/87 tests passing across 11 test suites.
    - `npm run build` succeeded cleanly with 14/14 static pages generated.
 
+---
+
+# Phase 6: PWA Engine Parity (Blink vs. WebKit) & Mobile Focus — Verified & Concluded
+
+## 1. User Decision & Scope
+- **Desktop Behavior**: As directed by the user (*"leave the desktop versions as it was don't make any changes there! let's just focus for only mobile users!"*), desktop versions remain untouched with no code modifications.
+- **Mobile Focus**: Primary focus is exclusively on the mobile user experience across Android (Blink) and iPhone/iPad (WebKit Safari).
+
+## 2. Verified Engine Architecture for Mobile
+1. **Android (Google Blink / Chromium)**:
+   - Emits `beforeinstallprompt` event.
+   - Handled via `triggerNativeInstallPrompt()` in `lib/pwa/install-manager.ts`.
+   - Smooth 1-click native system dialog installation verified and operational.
+2. **iPhone / iPad (Apple WebKit / Safari)**:
+   - WebKit intentionally blocks programmatic install dialogs by design; Apple does not provide a JavaScript API to trigger native install.
+   - The user tested and verified the official Apple mechanism: **Share (`⎙`) -> "Add to Home Screen" (`முகப்புத் திரையில் சேர்க்க`) -> Add**.
+   - Verified that once installed, WebKit launches the application in true `standalone` mode (`navigator.standalone === true`) with zero browser chrome, functioning as a super native app.
+   - The instructional `InstallSheet` card guides users through these exact 3 steps.
+3. **Reactive Standalone Detection**:
+   - On both platforms, when running installed in standalone mode (`display-mode: standalone`), the top-bar install button is dynamically hidden.
+
+## 3. Status
+- Verified and accepted. No application code changes needed. Full parity and native standalone behavior confirmed.
+
+---
+
+# Phase 7: Enhanced iOS Safari PWA Install Experience (Zero-Cost, Standards-Compliant) — Complete
+
+## 1. Requirements & User Directives
+- **Zero-Cost, Pure PWA**: No Apple Developer Program ($99/year), App Store publishing, Capacitor wrapping, App Clips, MDM profiles, or paid services.
+- **Android Blink Untouched**: Retained existing `beforeinstallprompt` 1-click native system dialog unchanged.
+- **Desktop Untouched**: Preserved all existing desktop behaviors (Chromium prompt, desktop layouts) completely unchanged.
+- **Enhanced iOS Safari 3-Step Guide**: Polished bilingual visual card: **Share (`⎙`) → Add to Home Screen (`[+]`) → Add (`[Add]`)**.
+- **Accurate Safari Cues**: Real Safari-style visual cues, location hints (iPhone bottom toolbar vs iPad top bar), without pretending JS can trigger Apple's install UI.
+- **Bilingual Support**: Comprehensive Tamil and English support across all steps, subtitles, badges, and notices.
+- **Standalone Mode Auto-Hide**: Detects `display-mode: standalone` / `navigator.standalone === true` and reactively hides install action.
+- **Dismissal Respect**: Prevents nagging; respects session suppression and 7-day cooldown.
+- **Test Matrix**: Added targeted tests for Android, iOS Safari (iPhone & iPad), Standalone mode, and Desktop environments.
+
+## 2. Implemented Changes
+1. **Icon (`components/pwa/icons/IosAddButtonBadge.tsx`)**:
+   - Clean SVG visual cue representing the top-right "Add" action pill of the Apple Add-to-Home-Screen sheet.
+2. **Strings (`lib/constants/strings.ts`)**:
+   - Added `safariStep1Title`, `safariStep1Subtitle`, `safariStep1Hint`, `safariStep2Title`, `safariStep2Subtitle`, `safariStep2Hint`, `safariStep3Title`, `safariStep3Subtitle`, `safariStep3Hint`, and `iosHonestyNote`.
+3. **Step Cards (`components/pwa/InstallInstructions.tsx`)**:
+   - Implemented 3 distinct step cards with badges (`படி 1 / Step 1`, `படி 2 / Step 2`, `படி 3 / Step 3`), bilingual text, and toolbar hints for iPhone bottom bar vs iPad top bar. Retained Android Blink and desktop branches untouched.
+4. **Unit Tests (`tests/unit/pwa-install.test.ts`)**:
+   - Added tests for Android Chromium, desktop Chrome on Windows, desktop macOS Safari (0 touch points), and standalone auto-prompt suppression.
+5. **Component Tests (`tests/component/InstallSheet.test.tsx`)**:
+   - Added tests asserting all three iOS Safari steps, badges, bilingual copy, and honesty disclaimer render properly.
+
+## 3. Verification Evidence
+- `npm test`: **91 / 91 passed (11 test suites)**.
+- `npx tsc --noEmit`: **0 errors**.
+- `npm run lint`: **0 warnings, 0 errors**.
+- `npm run build`: **14 / 14 static routes generated cleanly**.
+
+
 
 

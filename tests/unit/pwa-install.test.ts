@@ -64,11 +64,24 @@ describe('PWA Install Manager & Environment Detection', () => {
       expect(detectBrowserEnvironment(ua, 'Linux armv81', 5)).toBe('chromium');
     });
 
+    it('detects desktop Chrome on Windows as chromium', () => {
+      const ua =
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
+      expect(detectBrowserEnvironment(ua, 'Win32', 0)).toBe('chromium');
+    });
+
+    it('detects desktop macOS Safari (0 touch points) as generic desktop', () => {
+      const ua =
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15';
+      expect(detectBrowserEnvironment(ua, 'MacIntel', 0)).toBe('generic');
+    });
+
     it('detects desktop Firefox as generic', () => {
       const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:123.0) Gecko/20100101 Firefox/123.0';
       expect(detectBrowserEnvironment(ua, 'Win32', 0)).toBe('generic');
     });
   });
+
 
   describe('isStandalone()', () => {
     it('returns true when display-mode: standalone matches', () => {
@@ -154,11 +167,20 @@ describe('PWA Install Manager & Environment Detection', () => {
       expect(shouldShow).toBe(true);
     });
 
+    it('does not qualify when app is already running in standalone mode', async () => {
+      Object.defineProperty(window.navigator, 'standalone', {
+        value: true,
+        configurable: true,
+      });
+      expect(await shouldShowAutoPrompt()).toBe(false);
+    });
+
     it('does not qualify when shown once in current session', async () => {
       expect(await shouldShowAutoPrompt()).toBe(true);
       recordInstallShownSession();
       expect(await shouldShowAutoPrompt()).toBe(false);
     });
+
 
     it('enforces 7-day cooldown after user dismissal', async () => {
       expect(await shouldShowAutoPrompt()).toBe(true);
