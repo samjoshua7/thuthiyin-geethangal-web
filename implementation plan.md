@@ -1552,6 +1552,268 @@ The application-shell service worker, catalog-pointer recovery, production diagn
 - `npm run lint`: **0 warnings, 0 errors**.
 - `npm run build`: **14 / 14 static routes generated cleanly**.
 
+---
 
+# Phase 2.1: OS-Based Intelligent Routing, Dedicated Android APK Promo, & Desktop Showcase
 
+**Status**: Implemented & Verified
 
+## 1. Objectives & Overview
+1. **Dynamic OS Detection & Routing**:
+   - **iOS / iPadOS Visitors**: Route directly to the web app (`/`), giving iPhone and iPad users immediate access to the PWA songbook.
+   - **Android Visitors**: Route to a dedicated showcase page (`/android`) prompting users to download and install the native Android APK directly from Dropbox (`https://www.dropbox.com/scl/fi/0s0xzfbeixnh4y7y8x01u/ThuthiyinGeethangal_v1_Oct30.apk?rlkey=icedfa5z15ak6y3n6uzvdkw2l&e=1&st=ne8dc8lp&dl=1`).
+   - **Desktop / Other OS Visitors**: Route to a showcase & storytelling page (`/showcase`) detailing the history of the songbook, how the app was built, and device mockups.
+   - **Escape Hatch ("Try Web App")**: Provide an unobtrusive footer link on both Android and Desktop pages allowing visitors to explore the web app directly. Sets a persistent cookie / storage flag (`tg_bypass_promo=1`) to prevent redirect loops.
+   - **Installed PWA Protection**: Always launch installed PWAs (`display-mode: standalone` / `/?bypass=1`) straight into the web app, bypassing all marketing landing pages.
+
+## 2. Implemented Components & Modules
+1. **OS Detector Utility (`lib/os/detector.ts`)**:
+   - `detectVisitorOS()`: Differentiates iOS, Android, and Desktop, including iPadOS 13+ desktop-mode Safari (`MacIntel` + touch points > 1).
+   - `isStandaloneApp()`: Checks media query `(display-mode: standalone)` and `navigator.standalone`.
+   - `hasWebappBypass()`, `setWebappBypass()`, `clearWebappBypass()`: Manages 30-day cookie and localStorage persistence.
+2. **Next.js Edge Middleware (`middleware.ts`)**:
+   - Evaluates incoming root `/` requests.
+   - Respects query parameter bypass (`?bypass=1` / `?app=1`) and cookie (`tg_bypass_promo=1`).
+   - Routes Android users to `/android`, Desktop/Other users to `/showcase`, and iOS users directly through to the Web App `/`.
+   - Preserves deep links (e.g., `/songs`, `/sheets`) without interception.
+3. **Android Dedicated Promo Page (`app/android/page.tsx`)**:
+   - Features official branding and app artwork.
+   - Prominent direct Dropbox APK download button with `&dl=1`.
+   - 3-step APK installation guide (Download, Open, Allow unknown sources & Install).
+   - Core feature cards and subtle footer bypass link.
+4. **Desktop Showcase & Story Page (`app/showcase/page.tsx`)**:
+   - Storytelling narrative on the history and vision of Thuthiyin Geethangal.
+   - Interactive feature cards with authentic button artwork (`os_search`, `os_table`, `os_fav`, `os_songsheet`).
+   - Platform availability guides for Android and iOS.
+   - Subtle footer bypass link to explore the web app on desktop.
+5. **Standalone PWA Entrypoint (`public/manifest.json`)**:
+   - Updated `start_url` to `/?bypass=1` to guarantee installed PWAs bypass marketing routes.
+6. **Styles (`styles/globals.css`)**:
+   - Responsive container `.landing-page-container` supporting wide desktop layouts (up to 900px) and dark/light modes.
+7. **Automated Test Coverage**:
+   - Unit tests: `tests/unit/os-routing.test.ts` (15 tests).
+   - Component tests: `tests/component/AndroidPromoPage.test.tsx` (4 tests), `tests/component/ShowcasePage.test.tsx` (4 tests).
+
+## 3. Verification Evidence
+- `npm test`: **114 / 114 passed across all 14 test suites**.
+- `npx tsc --noEmit`: **0 errors**.
+- `npm run lint`: **0 warnings, 0 errors**.
+- `npm run build`: **16 / 16 static routes generated cleanly** (including `/android`, `/showcase`, and edge middleware).
+
+---
+
+# Phase 2.2: Desktop Showcase Visual Redesign
+
+**Status**: Implemented and locally verified on 10 October 2026
+
+## 1. Problem Statement
+
+The first `/showcase` implementation satisfies the content and routing requirements, but presents the experience as a narrow document made from repeated text cards. It does not meet the approved modern, sleek, minimal product-landing-page direction shown in the original brief.
+
+## 2. Approved Scope
+
+1. Rebuild only the desktop showcase presentation as a full-width, premium landing page.
+2. Introduce a concise product-led hero, clear web-app and Android calls to action, and an authentic CSS device composition using existing project assets.
+3. Replace long text blocks with visual storytelling, a focused heritage section, a feature bento grid, and platform availability cards.
+4. Move showcase-specific styling into a dedicated CSS Module and add only the minimal global shell override required for a full-width desktop route.
+5. Preserve the existing OS detector, iPadOS correction, standalone-PWA bypass, cookie/localStorage escape hatch, Android route, app routes, data behavior, and existing official artwork.
+6. Maintain responsive behavior, Tamil/Malayalam Unicode rendering, keyboard focus states, reduced-motion support, and accessible labels.
+7. Use only assets already approved and present in this repository. No substitute, downloaded, or AI-generated brand imagery.
+
+## 3. Verification Plan
+
+1. Update the existing showcase component tests where the presentation changes require it, while preserving routing and bypass assertions.
+2. Run the complete automated test suite.
+3. Run TypeScript validation and the local production build.
+4. Stop after local verification for user review. No deployment and no Git mutation are authorized.
+
+## 4. Implementation Result
+
+1. Replaced the narrow document-style showcase with a full-width product landing page featuring a concise bilingual hero, CSS-built device preview, heritage story, feature bento grid, lyrics-reader presentation, platform cards, and closing call to action.
+2. Added `app/showcase/showcase.module.css` to isolate the showcase visual system and responsive behavior from the parity-focused mobile application UI.
+3. Added a narrowly scoped global shell override so `/showcase` can use the complete desktop viewport without changing `/android` or the mobile web app.
+4. Preserved the existing iPadOS correction, standalone detection, Android navigation, and persistent web-app bypass behavior.
+5. Reused only the repository's approved application icon, background, and feature-button artwork.
+
+## 5. Verification Evidence
+
+- Showcase component tests: **4 / 4 passed**.
+- Complete local/offline suite: **112 / 112 passed across 13 suites**.
+- The two live Firebase integration tests were excluded because they require external network access; no Firebase code or data flow was modified in this phase.
+- `npm run build`: **Compiled successfully with 16 / 16 static routes generated**, with lint and TypeScript validation included and no warnings.
+
+---
+
+# Phase 2.3: Complete OS-Aware Promotional Experience
+
+**Status**: Implemented and locally verified after explicit user approval
+
+## 1. User Goal
+
+Create one coherent promotional experience around the existing web app while leaving every functional web-app screen unchanged:
+
+- Android visitors are sent to a premium Android showcase focused on the official direct APK download.
+- iPhone and iPad visitors enter the web app immediately.
+- Desktop and all other operating systems are sent to the storytelling showcase.
+- Installed PWAs always enter the web app.
+- Android and desktop visitors retain a discreet, persistent escape hatch to open the web app.
+
+## 2. Authorized Surface
+
+The implementation is limited to:
+
+- `middleware.ts` and `lib/os/detector.ts` for routing hardening only.
+- `/android` and its dedicated styles/components.
+- `/showcase` and its dedicated styles/components.
+- Shared promotional-only UI helpers where duplication would otherwise occur.
+- Promotional assets, metadata, and tests.
+
+The implementation must not visually or behaviorally alter `/`, `/contents`, `/songs`, `/search`, `/favorites`, `/sheets`, `/settings`, `/info`, lyrics views, catalog storage, Firebase access, or other web-app functionality.
+
+## 3. Routing Contract
+
+1. `/` + iPhone/iPad/iPod user agent: render the web app with no marketing interruption.
+2. `/` + Android user agent: redirect to `/android`.
+3. `/` + desktop/other user agent: redirect to `/showcase`.
+4. `/?bypass=1`, `/?app=1`, or the persistent `tg_bypass_promo=1` cookie: render the web app on every OS.
+5. Standalone PWA mode: client correction sends any marketing-page visitor to the web app and persists the bypass.
+6. iPadOS desktop-mode Safari: client correction identifies `MacIntel` with touch points and sends the visitor to the web app.
+7. Direct deep links into web-app routes remain uninterrupted.
+
+## 4. Desktop / Other OS Showcase
+
+1. Retain the approved modern full-width visual direction.
+2. Add a restrained multilingual type-and-erase hero line rotating between Tamil, English, and Malayalam, with a visible cursor and a complete static fallback.
+3. Disable the typing animation under `prefers-reduced-motion` and expose meaningful text to assistive technology without repetitive announcements.
+4. Expand the story into a clear narrative sequence: printed hymnal, digitization, offline-first engineering, and worship use.
+5. Replace illustrative placeholders with approved real application captures when suitable source screenshots are available.
+6. Keep the primary action focused on exploring the product while leaving the persistent web-app bypass as a quiet footer link.
+
+## 5. Android Promotional Page
+
+1. Replace the current narrow document/cards page with a polished, mobile-first Android product landing page consistent with the desktop showcase.
+2. Use a strong hero, official branding, authentic app imagery, feature proof, offline/ad-free trust indicators, and a prominent direct-download action.
+3. Preserve the exact Dropbox direct-download URL and `dl=1` behavior.
+4. Present the three installation steps clearly, including Android's honest “Allow from this source” instruction without using alarming or coercive copy.
+5. Add a concise safety note identifying the file as the official v1.0 APK.
+6. Keep “Try Web App (iOS Version)” only in a non-spotlight footer area and persist the bypass for 30 days.
+
+## 6. Language and Motion Direction
+
+- Use Tamil, English, and Malayalam naturally rather than translating every sentence three times.
+- Keep primary navigation and calls to action immediately understandable.
+- Use motion only for hierarchy and delight: type/erase text, cursor blink, subtle device drift, and reveal transitions.
+- Ensure all essential content and actions remain usable with JavaScript animation disabled and reduced-motion enabled.
+
+## 7. Real Screenshot Asset Protocol
+
+Real captures must come from the actual Thuthiyin Geethangal application. No stock, downloaded, AI-generated, or invented app screenshots will be used.
+
+Required captures, ideally portrait PNG at native phone resolution:
+
+1. Home screen with the four main actions.
+2. Tamil alphabet/category screen.
+3. Song list screen.
+4. Lyrics reader screen.
+5. Song-sheet screen.
+6. Optional dark-mode screen.
+
+If these are not supplied, the implementation will retain the existing repository artwork and CSS UI compositions without falsely presenting them as screenshots.
+
+## 8. Verification
+
+1. Extend routing tests for Android, iPhone, iPadOS desktop mode, desktop/other, standalone correction, bypass query, bypass cookie, and uninterrupted deep links.
+2. Update component tests for both promotional pages, the exact APK URL, discreet bypass behavior, multilingual animated-copy fallback, and accessibility.
+3. Perform explicit local browser checks at desktop and mobile viewport sizes because visual testing is part of this approved phase.
+4. Verify the HTML, CSS, and JavaScript asset responses to prevent recurrence of the stale-server MIME/404 failure.
+5. Run all local/offline automated tests and a clean production build.
+6. Stop for user verification. Do not deploy or perform Git mutations.
+
+## 9. Implementation Result
+
+1. Preserved the complete OS-routing contract and verified its existing automated matrix for iPhone, iPad, iPadOS desktop mode, Android phone/tablet, Windows, Linux, bypass query, bypass cookie, and uninterrupted deep routes.
+2. Rebuilt `/android` as a full-width, mobile-first official product page with a prominent direct Dropbox APK action, authentic repository artwork, offline/free/ad-free proof, feature presentation, honest three-step installation guide, official-build confirmation, and discreet footer escape hatch.
+3. Enhanced `/showcase` with a shared Tamil/English/Malayalam type-and-erase presentation and accessible non-animated text fallback while retaining its approved story-led landing-page design.
+4. Added a reusable grapheme-aware `LanguageRibbon` that does not split Tamil or Malayalam combining characters and respects `prefers-reduced-motion`.
+5. Added responsive promotional shell handling without altering any functional web-app route or component.
+6. Located the user-provided authentic application mockups under `app mockups/`, copied the two strongest non-sensitive compositions into the public promotional asset set, and integrated them into both `/android` and `/showcase`. The mockup containing a visible phone number was deliberately excluded.
+
+## 10. Verification Evidence
+
+- Routing and promotional component tests: **23 / 23 passed**.
+- Complete local/offline suite: **112 / 112 passed across 13 suites** before the additional multilingual assertions; the two live Firebase tests remain external-network-only and unrelated to this phase.
+- Production build: **compiled successfully**, including lint and TypeScript checks, with all **16 / 16 routes** generated.
+- Browser QA completed at 1440×1000 and 390×844 for `/showcase` and `/android`.
+- Both mobile pages fit within the viewport without horizontal overflow.
+- The showcase-to-web-app bypass navigated successfully to `/?bypass=1`.
+- Browser console contained no application errors or warnings during visual QA.
+- Post-build localhost asset audit returned `200` with correct CSS and JavaScript MIME types for all referenced showcase bundles.
+
+## 11. User-Directed Routing Consolidation
+
+**Status**: Implemented after user clarification
+
+The accepted behavior was simplified to remove duplicated promotional experiences:
+
+1. iOS and iPadOS continue directly into the web app.
+2. Android, Windows, macOS, Linux, ChromeOS, and all other environments now share the same `/showcase` landing page.
+3. The common showcase contains the direct Android APK actions, application history, authentic mockups, platform guidance, and the sole web-app escape link in the footer.
+4. Prominent “Open Web App” and “Explore Web App” actions were removed from the navigation, hero, and closing call to action.
+5. The duplicate `/android` page and its dedicated styles/tests were removed. `/android` is retained only as a backward-compatible middleware redirect to `/showcase#android-download`.
+6. The web-app escape is now an explicit one-time `/?bypass=1` URL. Old persistent bypass cookies no longer cause a bare desktop/Android visit to `/` to skip the landing page.
+7. Installed PWA launches remain protected because the manifest already uses `/?bypass=1` as its start URL.
+
+---
+
+# Phase 2.4: Authentic Hero, Tamil Typography, and Musical Detail
+
+**Status**: Implemented and locally verified on 10 October 2026 after explicit user approval
+
+## 1. User-Reported Problems
+
+1. Tamil display text currently falls back to an awkward generic Unicode typeface and spacing treatment.
+2. The white feature artwork disappears inside white icon tiles, leaving some feature cards with apparently blank icons.
+3. The large hero phone contains an invented interface instead of the supplied real application home screen.
+4. The background is visually clean but lacks a restrained musical identity or sense of life.
+
+## 2. Proposed Implementation
+
+1. **Tamil typography**
+   - Add showcase-only Tamil and Malayalam font stacks that prefer the modern Unicode-capable system families `Nirmala UI`, `Noto Sans Tamil`, `Noto Sans Malayalam`, and platform fallbacks.
+   - Mark Tamil and Malayalam copy with the correct `lang` attributes where needed and remove aggressive negative letter spacing from Indic-script headings.
+   - Do not use the bundled Android `b355.ttf` or `b348.ttf` files because inspection confirms they contain no Unicode Tamil or Malayalam cmap coverage.
+2. **Visible feature icons**
+   - Place the existing official white feature artwork on branded blue gradient tiles with sufficient contrast, consistent padding, and soft depth.
+   - Preserve the original app artwork without recolouring or replacing it.
+3. **Authentic hero device**
+   - Copy the user-supplied `app mockups/real app home.png` into the public promotional asset directory.
+   - Replace the fabricated CSS screen contents with that exact real app screenshot inside a refined phone shell, retaining only subtle supporting badges outside the device.
+   - Keep the complete screenshot visible with `object-fit: contain`; do not crop away app controls or fabricate status-bar details.
+4. **Musical background motion**
+   - Add a small number of decorative music-note glyphs and staff-line accents around the hero/section backgrounds.
+   - Animate them with slow, low-opacity CSS drift/parallax-like motion; keep them non-interactive, non-blocking, and hidden from assistive technology.
+   - Disable all decorative movement under `prefers-reduced-motion` and simplify the effect on small screens.
+5. **Scope control**
+   - Change only `/showcase`, its promotional assets, styles, and directly related tests.
+   - Do not modify OS routing, APK links, web-app routes, catalog/Firebase behavior, or the footer-only web-app escape.
+
+## 3. Verification Plan
+
+1. Update the showcase component test to assert use of the authentic home screenshot and retain existing APK/footer behavior assertions.
+2. Run the complete local/offline automated test suite and production build.
+3. Inspect `/showcase` in Chrome at desktop and mobile sizes for Tamil shaping, icon contrast, full screenshot visibility, overflow, and reduced-motion behavior.
+4. Stop for user verification. No deployment or Git mutation is authorized.
+
+## 4. Implementation Result
+
+1. Replaced the hero's invented interface with the supplied `real app home.png` capture inside a clean device shell, preserving the full uncropped application screen.
+2. Added showcase-only Unicode Tamil and Malayalam font stacks using `Nirmala UI` and Noto/platform fallbacks, language metadata, and Indic-safe letter spacing.
+3. Restored the visibility of the four official white feature graphics with high-contrast branded blue tiles.
+4. Added restrained floating music-note glyphs and fading staff lines around the hero. The decoration is non-interactive, hidden from assistive technology, reduced on small screens, and static when reduced motion is requested.
+5. Added component-test coverage for the authentic hero screenshot without changing OS routing, APK links, app routes, or the footer bypass.
+
+## 5. Verification Evidence
+
+- Complete local/offline suite: **109 / 109 tests passed across 12 suites**; the live Firebase integration suite remains intentionally excluded because it requires external network access.
+- Production build: **compiled successfully**, including lint and TypeScript validation, with all **15 / 15 static routes** generated.
+- Automated Chrome control was unavailable in the current workspace connection, so final browser visual confirmation remains for the user's open localhost Chrome tab.

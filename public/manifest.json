@@ -3,7 +3,7 @@
   "name": "துதியின் கீதங்கள் (Thuthiyin Geethangal)",
   "short_name": "கீதங்கள்",
   "description": "Tamil and Malayalam Christian hymns with an offline song catalog and application shell",
-  "start_url": "/",
+  "start_url": "/?bypass=1",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

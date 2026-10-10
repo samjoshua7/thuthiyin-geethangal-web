@@ -75,6 +75,8 @@ export const STRINGS = {
   youtubeChannelUrl: 'https://www.youtube.com/@brorselvaraj?sub_confirmation=1',
   whatsappGroupUrl: 'https://chat.whatsapp.com/KrdO9ckv89zByIBzK7pphd',
   officialInfoSiteUrl: 'https://sites.google.com/view/thuthiyin-geethangal',
+  androidApkDownloadUrl:
+    'https://www.dropbox.com/scl/fi/0s0xzfbeixnh4y7y8x01u/ThuthiyinGeethangal_v1_Oct30.apk?rlkey=icedfa5z15ak6y3n6uzvdkw2l&e=1&st=ne8dc8lp&dl=1',
 
   // Special Category Keys
   categoryDots: '....',
@@ -93,6 +95,9 @@ export const APP_CONSTANTS = {
   KEY_INSTALL_PROMPT_LAST_DISMISSED: 'install_prompt_last_dismissed',
   KEY_INSTALL_PROMPT_DISMISS_COUNT: 'install_prompt_dismiss_count',
   KEY_INSTALL_PROMPT_NEVER_ASK: 'install_prompt_never_ask',
+
+  COOKIE_BYPASS_PROMO: 'tg_bypass_promo',
+  STORAGE_BYPASS_PROMO: 'tg_bypass_promo',
 
   DEFAULT_MAX_TAM: 650,
   DEFAULT_MAX_MAL: 850,

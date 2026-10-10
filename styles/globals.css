@@ -384,3 +384,129 @@ a {
   }
 }
 
+/* Wide layout adaptation for Showcase / Landing pages */
+@media (min-width: 600px) {
+  .app-viewport:has(.landing-page-container) {
+    max-width: 900px;
+    border-radius: 16px;
+    margin: 24px auto;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+  }
+
+  .app-viewport:has(.showcase-page-root) {
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+}
+
+.landing-page-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 32px 20px calc(32px + var(--sab)) 20px;
+  background-color: var(--color-background);
+  color: var(--color-on-surface);
+}
+
+.promo-hero-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+  border-radius: 20px;
+  padding: 28px 20px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  margin-bottom: 24px;
+}
+
+.promo-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 360px;
+  padding: 16px 24px;
+  background-color: #005E9B;
+  color: #FFFFFF;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border-radius: 14px;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 94, 155, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  margin: 16px auto 8px auto;
+}
+
+.promo-download-btn:active {
+  transform: scale(0.98);
+}
+
+.promo-step-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.promo-step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #005E9B;
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.promo-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.promo-feature-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: left;
+}
+
+.promo-footer-bypass {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-divider);
+  text-align: center;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.promo-bypass-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-size: inherit;
+  font-family: inherit;
+  font-weight: 600;
+  display: inline-block;
+  margin-top: 4px;
+}
+
