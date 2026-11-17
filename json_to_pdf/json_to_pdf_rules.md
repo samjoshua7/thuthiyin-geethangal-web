@@ -59,9 +59,15 @@ Permanent operating specifications and rendering standards for converting Fireba
 
 1. **Page Setup**:
    - Target format: Standard A4 (`size: A4; margin: 18mm;`).
-2. **New Page per Song**:
+2. **Table of Contents / Index (பொருளடக்கம்)**:
+   - Must appear at the very beginning of the PDF preceding all songs.
+   - Formatted in a clean 2-column layout (`column-count: 2; column-gap: 22pt;`) spanning pages 1 through 4.
+   - Each entry contains: Song Number (tabular bold `#005E9B`), Song Title, Dot Leaders (`.......`), and exact Page Number.
+   - Every entry is an interactive clickable hyperlink (`<a href="#song-{number}">`) jumping directly to the song in all standard PDF readers.
+   - Compiled via a 2-pass process: Pass 1 discovers exact destination page numbers from Chromium's `/Dests` PDF mapping; Pass 2 renders the verified page numbers into the Table of Contents.
+3. **New Page per Song**:
    - Each song must start on a brand-new page (`page-break-before: always;`).
-   - The very first song must suppress page-break before (`page-break-before: avoid;`) to prevent a leading blank page.
+   - The first song (`001`) cleanly breaks onto a new page immediately after the Index ends.
 3. **Song Header**:
    - Placed at the top of each song.
    - Format: `<Song Number>. <Title>` (e.g., `001. சேனையதிபன் நம் கர்த்தருக்கே`).

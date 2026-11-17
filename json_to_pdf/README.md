@@ -45,10 +45,15 @@ python generate_pdf.py
 
 ## Key Features
 
+- **Interactive Table of Contents (பொருளடக்கம்)**:
+  - 2-column clean Index at the beginning of the book with dot leaders and exact page numbers for all 346 songs.
+  - Interactive PDF hyperlinks: tap any song title or page number to jump directly to that song page!
+  - Automated 2-pass compilation resolves 100% accurate page numbers via Chromium `/Dests` mapping.
 - **Strict Containment**: Everything stays strictly inside `json_to_pdf/`. Nothing touches or modifies the rest of the web app repository.
 - **Accurate Tamil Typography**: Embedding Noto Sans Tamil (Regular & Bold) with HarfBuzz rendering avoids broken or detached glyphs.
 - **Smart Pagination**:
   - Each song starts on a new page.
   - Stanzas are protected from breaking mid-verse across pages (`break-inside: avoid`).
   - Songs that exceed a page overflow naturally between stanzas.
+  - Zero empty or blank pages across all 373 pages.
   - Fixed 15pt bold header and 12pt / 1.5 line height lyrics with preserved indentation for chorus and numbered stanzas.
