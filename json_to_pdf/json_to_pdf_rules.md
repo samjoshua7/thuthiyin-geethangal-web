@@ -59,15 +59,30 @@ Permanent operating specifications and rendering standards for converting Fireba
 
 1. **Page Setup**:
    - Target format: Standard A4 (`size: A4; margin: 18mm;`).
-2. **Table of Contents / Index (பொருளடக்கம்)**:
-   - Must appear at the very beginning of the PDF preceding all songs.
-   - Formatted in a clean 2-column layout (`column-count: 2; column-gap: 22pt;`) spanning pages 1 through 4.
+2. **Front Cover Page (Page 1)**:
+   - Standalone A4 portrait cover.
+   - Uses `app_logo_1.png` centered. (`app_logo_2.png` is not used on the cover).
+   - Ministry details: "இயேசுவே இரட்சகர் ஊழியங்கள், பாளையங்கோட்டை".
+   - Clickable "Open App" button linking to `https://thuthiyingeethangal.vercel.app/`.
+   - Scannable brand-colored QR code (`app_qr.png`).
+   - Configurable YouTube button linking to `https://www.youtube.com/@BroRSelvaraj` (hidden if URL not supplied).
+   - Forced page break after (`page-break-after: always; break-after: page;`).
+3. **Global Copyright Watermark (Every Page)**:
+   - `app_logo_2.png` rendered at ~10% opacity (`opacity: 0.09`) in the deepest background layer (`position: fixed; z-index: -100; pointer-events: none;`).
+   - Repeats automatically on every page to preserve work and copyright without impeding lyrics readability or text selection.
+4. **Table of Contents / Index (பொருளடக்கம்) & Metadata Box**:
+   - Spans Pages 2 through 5 directly following the Cover Page.
+   - Contains a prominent callout card at the top displaying:
+     - Version code (`lastUpdateTimestamp: 55`).
+     - Song breakdown: 346 songs (Tamil: 1–327, Malayalam: 701–720).
+     - Formatted `alertmsg` release notes bullet list.
+   - Formatted in a clean 2-column layout (`column-count: 2; column-gap: 22pt;`).
    - Each entry contains: Song Number (tabular bold `#005E9B`), Song Title, Dot Leaders (`.......`), and exact Page Number.
    - Every entry is an interactive clickable hyperlink (`<a href="#song-{number}">`) jumping directly to the song in all standard PDF readers.
    - Compiled via a 2-pass process: Pass 1 discovers exact destination page numbers from Chromium's `/Dests` PDF mapping; Pass 2 renders the verified page numbers into the Table of Contents.
-3. **New Page per Song**:
+5. **New Page per Song**:
    - Each song must start on a brand-new page (`page-break-before: always;`).
-   - The first song (`001`) cleanly breaks onto a new page immediately after the Index ends.
+   - Song 001 cleanly begins on Page 6 immediately following the Index.
 3. **Song Header**:
    - Placed at the top of each song.
    - Format: `<Song Number>. <Title>` (e.g., `001. சேனையதிபன் நம் கர்த்தருக்கே`).

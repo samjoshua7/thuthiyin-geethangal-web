@@ -45,15 +45,25 @@ python generate_pdf.py
 
 ## Key Features
 
+- **Professional A4 Portrait Front Cover (Page 1)**:
+  - Features `app_logo_1.png` centered with blue `#005E9B` branding and liturgical framing.
+  - Ministry title: "இயேசுவே இரட்சகர் ஊழியங்கள், பாளையங்கோட்டை".
+  - Clickable "Open App" button linking to `https://thuthiyingeethangal.vercel.app/`.
+  - Scannable brand-colored QR code (`app_qr.png`).
+  - Clickable YouTube Channel button linking to `https://www.youtube.com/@BroRSelvaraj`.
+- **Global Copyright Watermark (Every Page)**:
+  - `app_logo_2.png` embedded at ~10% opacity in the background layer across all pages to preserve work and copyright.
+- **Index Metadata Callout Box (Page 2)**:
+  - Prominent card displaying Version `55`, song count breakdown, and formatted release notes from `alertmsg`.
 - **Interactive Table of Contents (பொருளடக்கம்)**:
-  - 2-column clean Index at the beginning of the book with dot leaders and exact page numbers for all 346 songs.
+  - 2-column clean Index spanning pages 2 to 5 with dot leaders and exact page numbers for all 346 songs.
   - Interactive PDF hyperlinks: tap any song title or page number to jump directly to that song page!
   - Automated 2-pass compilation resolves 100% accurate page numbers via Chromium `/Dests` mapping.
 - **Strict Containment**: Everything stays strictly inside `json_to_pdf/`. Nothing touches or modifies the rest of the web app repository.
 - **Accurate Tamil Typography**: Embedding Noto Sans Tamil (Regular & Bold) with HarfBuzz rendering avoids broken or detached glyphs.
 - **Smart Pagination**:
-  - Each song starts on a new page.
+  - Each song starts on a new page (Song 001 begins on Page 6).
   - Stanzas are protected from breaking mid-verse across pages (`break-inside: avoid`).
   - Songs that exceed a page overflow naturally between stanzas.
-  - Zero empty or blank pages across all 373 pages.
+  - Zero empty or blank pages across all 374 pages.
   - Fixed 15pt bold header and 12pt / 1.5 line height lyrics with preserved indentation for chorus and numbered stanzas.
