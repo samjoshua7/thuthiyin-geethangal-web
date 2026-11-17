@@ -1,0 +1,54 @@
+# Thuthiyin Geethangal - JSON to PDF Songbook Converter
+
+This folder contains a dedicated, self-contained pipeline to convert the Firebase Realtime Database JSON export into a print-ready Tamil songbook PDF (`Thuthiyin_Geethangal.pdf`).
+
+---
+
+## Folder Structure
+
+```
+d:\Git\thuthiyin-geethangal-web\json_to_pdf\
+├── thuthiyin-geethangal-2-default-rtdb-export.json   <- Input Firebase RTDB JSON export
+├── generate_pdf.py                                  <- Main Python generation script
+├── run.bat                                          <- Double-clickable Windows runner
+├── json_to_pdf_rules.md                             <- Permanent rules and specifications
+├── README.md                                        <- Instructions for users and future agents
+├── fonts/                                           <- Auto-downloaded Noto Sans Tamil fonts
+│   ├── NotoSansTamil-Regular.ttf
+│   └── NotoSansTamil-Bold.ttf
+├── Thuthiyin_Geethangal.html                        <- Standalone generated HTML
+└── Thuthiyin_Geethangal.pdf                         <- Final formatted output PDF
+```
+
+---
+
+## How to Run
+
+### Method 1: Double-Click (Easiest)
+Simply double-click `run.bat` inside this folder. A command window will open, generate the PDF, display the summary, and pause.
+
+### Method 2: Command Line
+Open a terminal in this folder and run:
+```bash
+python generate_pdf.py
+```
+
+---
+
+## Requirements
+
+1. **Python 3.8+** (with standard library only; no pip packages required).
+2. **Google Chrome** or **Microsoft Edge** (already installed on Windows). Chrome / Edge headless provides native HarfBuzz complex text shaping for flawless Tamil script rendering (vowel signs, kombu, pulli, and ligatures).
+3. Internet connection on the first run only (to download `NotoSansTamil-Regular.ttf` and `NotoSansTamil-Bold.ttf` from Google Fonts). Once downloaded into `fonts/`, it runs completely offline.
+
+---
+
+## Key Features
+
+- **Strict Containment**: Everything stays strictly inside `json_to_pdf/`. Nothing touches or modifies the rest of the web app repository.
+- **Accurate Tamil Typography**: Embedding Noto Sans Tamil (Regular & Bold) with HarfBuzz rendering avoids broken or detached glyphs.
+- **Smart Pagination**:
+  - Each song starts on a new page.
+  - Stanzas are protected from breaking mid-verse across pages (`break-inside: avoid`).
+  - Songs that exceed a page overflow naturally between stanzas.
+  - Fixed 15pt bold header and 12pt / 1.5 line height lyrics with preserved indentation for chorus and numbered stanzas.
